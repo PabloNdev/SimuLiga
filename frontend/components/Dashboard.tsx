@@ -452,7 +452,9 @@ export function Dashboard({
         {startMatchday === 1
           ? "Proyección desde cero: no se usa ningún resultado real; todos los partidos se simulan con el Elo inicial."
           : `Se conservan los resultados reales anteriores a la jornada ${startMatchday ?? season.current_matchday}; desde ahí se simula con el Elo de ese momento.`}
-        {" "}Por defecto se usan {DEFAULT_SIMS.toLocaleString("es-ES")} temporadas pensando en móviles; puedes subir el tamaño o introducir uno propio.
+        {" "}Puedes cambiar el tamaño de la simulación o introducir uno propio;{" "}
+        {DEFAULT_SIMS.toLocaleString("es-ES")} temporadas es el valor recomendado
+        para móviles.
       </p>
 
       {STATIC_DATA ? (
