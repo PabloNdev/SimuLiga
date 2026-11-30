@@ -22,6 +22,11 @@ const WIDTH = 960;
 const HEIGHT = 420;
 const MARGIN = { top: 24, right: 24, bottom: 40, left: 58 };
 const METRIC_ORDER: ForecastMetric[] = ["champion", "europe", "relegation"];
+const METRIC_HREFS: Record<ForecastMetric, string> = {
+  champion: "/evolucion",
+  europe: "/evolucion/europa",
+  relegation: "/evolucion/descenso",
+};
 
 const METRICS: Record<
   ForecastMetric,
@@ -156,8 +161,10 @@ function Sparkline({
 
 export function ForecastEvolution({
   initialData,
+  initialMetric = "champion",
 }: {
   initialData?: ProjectionHistoryPayload;
+  initialMetric?: ForecastMetric;
 }) {
   const [data, setData] = useState<ProjectionHistoryPayload | null>(
     initialData ?? null,
@@ -217,7 +224,13 @@ export function ForecastEvolution({
     );
   }
 
-  return <ForecastEvolutionView key={data.data_version} data={data} />;
+  return (
+    <ForecastEvolutionView
+      key={`${data.data_version}-${initialMetric}`}
+      data={data}
+      metric={initialMetric}
+    />
+  );
 }
 
 function PageIntro() {
@@ -238,8 +251,13 @@ function PageIntro() {
   );
 }
 
-function ForecastEvolutionView({ data }: { data: ProjectionHistoryPayload }) {
-  const [metric, setMetric] = useState<ForecastMetric>("champion");
+function ForecastEvolutionView({
+  data,
+  metric,
+}: {
+  data: ProjectionHistoryPayload;
+  metric: ForecastMetric;
+}) {
   const [selections, setSelections] = useState<
     Record<ForecastMetric, Set<string>>
   >(() => {
@@ -375,18 +393,16 @@ function ForecastEvolutionView({ data }: { data: ProjectionHistoryPayload }) {
         </div>
       </div>
 
-      <div className="forecast-menu" role="tablist" aria-label="Previsión">
+      <nav className="forecast-menu" aria-label="Previsión">
         {METRIC_ORDER.map((key) => {
           const leader = rowsByMetric[key][0];
           const isActive = key === metric;
           return (
-            <button
+            <a
               key={key}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
+              href={METRIC_HREFS[key]}
               className={`forecast-menu-card ${isActive ? "is-on" : ""}`}
-              onClick={() => setMetric(key)}
+              aria-current={isActive ? "page" : undefined}
             >
               <span className="forecast-menu-label">
                 {METRICS[key].label}
@@ -410,10 +426,10 @@ function ForecastEvolutionView({ data }: { data: ProjectionHistoryPayload }) {
                   ? "riesgo actual · cambio desde J1"
                   : "favorito actual · cambio desde J1"}
               </span>
-            </button>
+            </a>
           );
         })}
-      </div>
+      </nav>
 
       <section className="panel">
         <div className="panel-head">

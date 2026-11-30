@@ -111,7 +111,9 @@ El backend permite CORS desde `localhost:3000`, `127.0.0.1:3000` y
 | Ruta | Contenido |
 | --- | --- |
 | `/` | Dashboard de LaLiga: tabla, proyección, cuotas y calendario |
-| `/evolucion` | Evolución de campeón, Europa y descenso jornada a jornada |
+| `/evolucion` | Evolución de campeón jornada a jornada |
+| `/evolucion/europa` | Evolución de la clasificación europea |
+| `/evolucion/descenso` | Evolución del descenso |
 | `/elo` | Evolución histórica del ELO |
 | `/escenario` | Laboratorio de escenarios (resultados forzados, ELO, parámetros) |
 | `/metodologia` | Modelo, calibración y validación |

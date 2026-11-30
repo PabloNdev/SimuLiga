@@ -3098,6 +3098,7 @@ input[type="range"] {
   background: var(--surface);
   color: var(--ink);
   text-align: left;
+  text-decoration: none;
   box-shadow: var(--shadow-soft);
   transition:
     border-color 160ms ease,

@@ -23,15 +23,20 @@ export function SiteNav() {
   const links = pathname.startsWith("/champions") ? championsLinks : laligaLinks;
   return (
     <nav className="site-nav" aria-label="Navegación principal">
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          aria-current={pathname === link.href ? "page" : undefined}
-        >
-          {link.label}
-        </Link>
-      ))}
+      {links.map((link) => {
+        const active =
+          pathname === link.href ||
+          (link.href === "/evolucion" && pathname.startsWith("/evolucion/"));
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={active ? "page" : undefined}
+          >
+            {link.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
