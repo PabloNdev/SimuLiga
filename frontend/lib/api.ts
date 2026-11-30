@@ -47,7 +47,9 @@ export async function staticPayload<T>(
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/data/${file}`, { signal, cache: "force-cache" });
+    // Revalida siempre: los JSON publicados cambian con cada actualización y
+    // una copia antigua en caché puede mezclar jornadas o versiones de datos.
+    response = await fetch(`/data/${file}`, { signal, cache: "no-cache" });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
