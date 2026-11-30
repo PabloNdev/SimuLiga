@@ -41,6 +41,42 @@ test("projections match the published matchday and simulation count", async () =
   }
 });
 
+test("forecast history has one point per matchday and consistent totals", async () => {
+  const manifest = await readJson("manifest.json");
+  const history = await readJson("projection-history.json");
+
+  assert.equal(history.mode, "1x2");
+  assert.equal(history.current_matchday, manifest.current_matchday);
+  assert.equal(history.labels.length, manifest.current_matchday);
+  assert.equal(history.series.length, 20);
+  assert.equal(history.teams.length, 20);
+  assert.equal(history.europe_places, 6);
+
+  for (const series of history.series) {
+    assert.equal(series.champion.length, history.labels.length);
+    assert.equal(series.europe.length, history.labels.length);
+    assert.equal(series.relegation.length, history.labels.length);
+  }
+
+  for (let index = 0; index < history.labels.length; index += 1) {
+    const champion = history.series.reduce(
+      (total, series) => total + series.champion[index],
+      0,
+    );
+    const europe = history.series.reduce(
+      (total, series) => total + series.europe[index],
+      0,
+    );
+    const relegation = history.series.reduce(
+      (total, series) => total + series.relegation[index],
+      0,
+    );
+    assert.ok(Math.abs(champion - 1) < 1e-3);
+    assert.ok(Math.abs(europe - history.europe_places) < 1e-3);
+    assert.ok(Math.abs(relegation - 3) < 1e-3);
+  }
+});
+
 test("champions snapshot keeps both modes and its 36 teams", async () => {
   const manifest = await readJson("manifest.json");
 

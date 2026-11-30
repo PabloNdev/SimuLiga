@@ -17,6 +17,9 @@ ratings para ver qué cambia.
   síncrono, más con trabajos en segundo plano).
 - **Resultados exactos**: matriz de marcadores por partido y evolución de la
   probabilidad de cada resultado jornada a jornada.
+- **Evolución de previsiones**: gráficos de campeón, clasificación europea y
+  descenso desde la jornada 1 hasta la actual, con el cambio de cada equipo y
+  una pequeña tendencia por jornada.
 - **ELO reconstruido**: cinco temporadas de histórico (2020/21–2024/25) más el
   replay completo de 2025/26, con vistas de evolución por temporada.
 - **Escenarios**: fuerza un resultado, ajusta el ELO de un equipo o cambia los
@@ -108,6 +111,7 @@ El backend permite CORS desde `localhost:3000`, `127.0.0.1:3000` y
 | Ruta | Contenido |
 | --- | --- |
 | `/` | Dashboard de LaLiga: tabla, proyección, cuotas y calendario |
+| `/evolucion` | Evolución de campeón, Europa y descenso jornada a jornada |
 | `/elo` | Evolución histórica del ELO |
 | `/escenario` | Laboratorio de escenarios (resultados forzados, ELO, parámetros) |
 | `/metodologia` | Modelo, calibración y validación |
@@ -176,6 +180,7 @@ Todos los endpoints devuelven JSON. Los de datos incluyen `source`,
 | GET | `/api/matches` | Partidos con probabilidades por resultado |
 | GET | `/api/validation` | Métricas del backtest y reglas de desempate |
 | GET | `/api/projection` | Proyección (`mode`, `sims`, `seed`, `start_matchday`) |
+| GET | `/api/projection/history` | Probabilidades de cada jornada desde la J1 hasta la actual |
 | POST | `/api/projection` | Escenario con resultados forzados o ELO modificado |
 | POST | `/api/projection/full` | Igual que el anterior, como trabajo asíncrono (`202`) |
 | GET | `/api/jobs/{job_id}` | Estado y progreso de un trabajo |

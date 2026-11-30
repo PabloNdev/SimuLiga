@@ -84,12 +84,14 @@ git push
 ```
 
 El script llama a FastAPI en proceso, usa 10.000 simulaciones y la jornada
-actual, y escribe 15 archivos (~1 MB): un `manifest.json` con fecha, jornada,
-simulaciones y origen, más temporada, ELO, validación, partidos y proyección de
-LaLiga y Champions en los dos modos (`score` y `1x2`).
+actual, y escribe 16 archivos (~1 MB): un `manifest.json` con fecha, jornada,
+simulaciones y origen, más temporada, ELO, validación, partidos, proyección de
+LaLiga y Champions en los dos modos (`score` y `1x2`) y el histórico de
+previsiones jornada a jornada.
 
 Comprueba que en `manifest.json` aparezca `"demo": false` antes de publicar.
-Opciones: `--sims 50000` para más precisión y `--out` para otra carpeta.
+Opciones: `--sims 50000` para más precisión, `--history-sims` para cambiar las
+simulaciones de cada jornada del histórico y `--out` para otra carpeta.
 
 No hay refresco automático: los datos cambian cuando ejecutas el script y haces
 push.

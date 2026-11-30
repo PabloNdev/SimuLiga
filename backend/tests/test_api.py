@@ -80,6 +80,42 @@ def test_1x2_projection_has_no_scoreline_fields():
     )
 
 
+def test_projection_history_covers_every_played_matchday():
+    response = client.get(
+        "/api/projection/history",
+        params={"mode": "1x2", "sims": 250, "seed": 7},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["mode"] == "1x2"
+    assert payload["n_sims"] == 250
+    assert payload["seed"] == 7
+    assert payload["current_matchday"] == 9
+    assert payload["total_matchdays"] == 38
+    assert payload["labels"] == [f"J{index}" for index in range(1, 10)]
+    assert payload["played_before"] == [0, 10, 20, 30, 40, 50, 60, 70, 80]
+    assert payload["europe_places"] == 6
+    assert len(payload["teams"]) == 20
+    assert len(payload["series"]) == 20
+
+    for series in payload["series"]:
+        assert len(series["champion"]) == 9
+        assert len(series["europe"]) == 9
+        assert len(series["relegation"]) == 9
+
+    for index in range(9):
+        assert sum(series["champion"][index] for series in payload["series"]) == pytest.approx(
+            1.0, abs=1e-6
+        )
+        assert sum(series["europe"][index] for series in payload["series"]) == pytest.approx(
+            6.0, abs=1e-6
+        )
+        assert sum(
+            series["relegation"][index] for series in payload["series"]
+        ) == pytest.approx(3.0, abs=1e-6)
+
+
 def test_scenario_endpoint_applies_elo_overrides():
     baseline = client.get("/api/projection", params={"mode": "score", "sims": 1200, "seed": 5})
     scenario = client.post(

@@ -147,6 +147,33 @@ export interface TeamProjection {
   points_histogram: number[];
 }
 
+export type ForecastMetric = "champion" | "europe" | "relegation";
+
+export interface ProjectionHistorySeries {
+  team_id: string;
+  champion: number[];
+  europe: number[];
+  relegation: number[];
+}
+
+export interface ProjectionHistoryPayload {
+  mode: Mode;
+  n_sims: number;
+  seed: number | null;
+  current_matchday: number;
+  total_matchdays: number;
+  europe_places: number;
+  data_version: string;
+  source: string;
+  data_note: string | null;
+  updated_at: string;
+  labels: string[];
+  matchdays: number[];
+  played_before: number[];
+  teams: Team[];
+  series: ProjectionHistorySeries[];
+}
+
 export interface MatchPrediction {
   match_id: string;
   matchday: number;

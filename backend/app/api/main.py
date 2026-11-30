@@ -22,6 +22,7 @@ from app.api.serializers import (
     serialize_model,
     serialize_projection,
     serialize_season,
+    serialize_team,
 )
 from app.champions.api.routes import router as champions_router
 from app.config import get_settings
@@ -48,6 +49,10 @@ _JOBS: dict[str, dict] = {}
 _JOBS_LOCK = threading.Lock()
 _SYNC_SIM_LIMIT = 200_000
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+# Plazas europeas que se cuentan en la evolución de previsiones. En LaLiga,
+# los seis primeros puestos cubren Champions y Europa League en la mayoría de
+# temporadas; el detalle exacto depende del campeón de Copa.
+EUROPE_PLACES = 6
 
 
 def _calibration() -> dict | None:
@@ -151,6 +156,95 @@ def projection(
     )
     result = simulate_season(request)
     payload = serialize_projection(result, snapshot)
+    with _CACHE_LOCK:
+        if len(_CACHE) >= 24:
+            _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[key] = payload
+    return payload
+
+
+@app.get("/api/projection/history")
+def projection_history(
+    mode: Literal["score", "1x2"] = "1x2",
+    sims: int = Query(default=4_000, ge=100, le=20_000),
+    seed: int = 42,
+) -> dict:
+    """Previsión de cada jornada, desde la J1 hasta la jornada actual.
+
+    Cada punto simula la temporada conservando los resultados reales anteriores
+    a esa jornada, igual que el selector "Simulando desde J" del panel. Así la
+    última posición coincide con la previsión actual y las anteriores muestran
+    cómo ha cambiado la temporada.
+    """
+    snapshot = get_snapshot()
+    davidson, scoreline = _default_params()
+    key = ("history", snapshot.data_version, mode, sims, seed)
+    with _CACHE_LOCK:
+        cached = _CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    current = current_matchday(snapshot)
+    matchdays = list(range(1, current + 1))
+    total_matchdays = max((match.matchday for match in snapshot.matches), default=0)
+    team_ids = [team.id for team in snapshot.teams]
+    europe_places = min(EUROPE_PLACES, len(team_ids))
+    series: dict[str, dict] = {
+        team_id: {
+            "team_id": team_id,
+            "champion": [],
+            "europe": [],
+            "relegation": [],
+        }
+        for team_id in team_ids
+    }
+    played_before: list[int] = []
+
+    for matchday in matchdays:
+        result = simulate_season(
+            SimulationRequest(
+                teams=_teams_for_start(snapshot, matchday),
+                matches=snapshot.matches,
+                mode=mode,
+                n_sims=sims,
+                seed=seed,
+                davidson=davidson,
+                scoreline=scoreline,
+                fair_play=snapshot.fair_play,
+                start_matchday=matchday,
+            )
+        )
+        played_before.append(
+            sum(
+                1
+                for match in snapshot.matches
+                if match.is_played and match.matchday < matchday
+            )
+        )
+        for projection in result.teams:
+            positions = projection.position_probabilities
+            values = series[projection.team.id]
+            values["champion"].append(round(float(positions[0]), 4))
+            values["europe"].append(round(float(sum(positions[:europe_places])), 4))
+            values["relegation"].append(round(float(sum(positions[-3:])), 4))
+
+    payload = {
+        "mode": mode,
+        "n_sims": sims,
+        "seed": seed,
+        "current_matchday": current,
+        "total_matchdays": total_matchdays,
+        "europe_places": europe_places,
+        "data_version": snapshot.data_version,
+        "source": snapshot.source,
+        "data_note": snapshot.data_note,
+        "updated_at": snapshot.updated_at,
+        "labels": [f"J{matchday}" for matchday in matchdays],
+        "matchdays": matchdays,
+        "played_before": played_before,
+        "teams": [serialize_team(team) for team in snapshot.teams],
+        "series": [series[team_id] for team_id in team_ids],
+    }
     with _CACHE_LOCK:
         if len(_CACHE) >= 24:
             _CACHE.pop(next(iter(_CACHE)))

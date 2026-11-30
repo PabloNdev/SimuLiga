@@ -16,6 +16,7 @@ import type {
   JobPayload,
   MatchesPayload,
   Mode,
+  ProjectionHistoryPayload,
   ProjectionPayload,
   ScenarioRequest,
   SeasonPayload,
@@ -221,6 +222,22 @@ export async function getProjection(
     startMatchday != null ? `&start_matchday=${startMatchday}` : "";
   return request<ProjectionPayload>(
     `/api/projection?mode=${mode}&sims=${sims}&seed=${seed}${start}`,
+    undefined,
+    signal,
+  );
+}
+
+export function getProjectionHistory(
+  signal?: AbortSignal,
+): Promise<ProjectionHistoryPayload> {
+  if (STATIC_DATA) {
+    return staticPayload<ProjectionHistoryPayload>(
+      "projection-history.json",
+      signal,
+    );
+  }
+  return request<ProjectionHistoryPayload>(
+    "/api/projection/history?mode=1x2&sims=4000&seed=42",
     undefined,
     signal,
   );

@@ -530,6 +530,9 @@ export function Dashboard() {
               sorteo neutral.
             </p>
             <div className="page-actions">
+              <Link href="/evolucion" className="link-arrow">
+                Ver la evolución jornada a jornada
+              </Link>
               <Link href="/metodologia" className="link-arrow">
                 Ver el método completo
               </Link>

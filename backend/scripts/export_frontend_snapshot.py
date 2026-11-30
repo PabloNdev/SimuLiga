@@ -49,6 +49,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--sims", type=int, default=10_000)
+    parser.add_argument(
+        "--history-sims",
+        type=int,
+        default=10_000,
+        help="Simulaciones por jornada del histórico de previsiones.",
+    )
     args = parser.parse_args()
 
     out = args.out.resolve()
@@ -88,6 +94,21 @@ def main() -> None:
                 ),
                 written,
             )
+
+        total += _write(
+            out,
+            "projection-history.json",
+            _get(
+                client,
+                "/api/projection/history",
+                {
+                    "mode": "1x2",
+                    "sims": args.history_sims,
+                    "seed": 42,
+                },
+            ),
+            written,
+        )
 
         total += _write(
             out, "champions-season.json", _get(client, "/api/champions/season"), written
