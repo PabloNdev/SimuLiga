@@ -90,7 +90,7 @@ function buildRows(
     })
     .sort(
       (a, b) =>
-        b.current - a.current || a.team.name.localeCompare(b.team.name),
+        b.current - a.current || a.team.name.localeCompare(b.team.name, "es"),
     );
 }
 
@@ -154,13 +154,20 @@ function Sparkline({
   );
 }
 
-export function ForecastEvolution() {
-  const [data, setData] = useState<ProjectionHistoryPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+export function ForecastEvolution({
+  initialData,
+}: {
+  initialData?: ProjectionHistoryPayload;
+}) {
+  const [data, setData] = useState<ProjectionHistoryPayload | null>(
+    initialData ?? null,
+  );
+  const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (initialData) return;
     const controller = new AbortController();
     getProjectionHistory(controller.signal)
       .then((payload) => {
@@ -180,7 +187,7 @@ export function ForecastEvolution() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, initialData]);
 
   if (loading) {
     return (
