@@ -82,6 +82,9 @@ def fetch_real_snapshot(settings: Settings):
         )
     except Exception:  # noqa: BLE001 - OpenFootball is enough if the CSV fails
         results = []
+    # Resultados confirmados a mano para partidos que las fuentes públicas aún
+    # no han incorporado. Se añaden al final para que sobrescriban duplicados.
+    results = [*results, *load_manual_results(settings.openfootball_season)]
 
     previous_matches: list[dict] = []
     if settings.previous_openfootball_season:
@@ -131,6 +134,25 @@ def load_historical_payload() -> dict:
 def load_historical_ratings() -> dict[str, float]:
     final = load_historical_payload().get("final_2024", {})
     return {str(team): float(elo) for team, elo in final.items()}
+
+
+def load_manual_results(season_label: str) -> list[dict]:
+    """Resultados confirmados fuera de las fuentes automáticas.
+
+    El archivo agrupa por temporada de OpenFootball (por ejemplo ``2026-27``).
+    Se usa para partidos que ya se jugaron pero aún no aparecen en
+    football-data.co.uk; en cuanto la fuente los publique, el valor manual
+    coincide y puede eliminarse.
+    """
+    path = Path(__file__).resolve().parent / "manual_results.json"
+    if not path.exists():
+        return []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = payload.get(season_label, [])
+    return [row for row in rows if isinstance(row, dict)]
 
 
 def build_snapshot_from_sources(

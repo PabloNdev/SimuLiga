@@ -1,7 +1,7 @@
 from app.config import Settings
 from app.data.football_data_csv import fair_play_points, parse_results
 from app.data.openfootball import parse_matches
-from app.data.real_league import build_snapshot_from_sources
+from app.data.real_league import build_snapshot_from_sources, load_manual_results
 
 
 def openfootball_payload():
@@ -48,6 +48,17 @@ SP1,15/08/2026,Real Madrid,Barcelona,2,1,H
 SP1,16/08/2026,Sevilla,Valencia,1,0,H
 SP1,23/08/2026,Valencia,Real Madrid,0,2,A
 """
+
+
+def test_manual_results_include_late_matchday_results():
+    rows = load_manual_results("2026-27")
+    espanyol_getafe = next(
+        row
+        for row in rows
+        if row["home"] == "Espanyol" and row["away"] == "Getafe"
+    )
+    assert (espanyol_getafe["home_goals"], espanyol_getafe["away_goals"]) == (0, 0)
+    assert load_manual_results("1999-00") == []
 
 
 def test_parse_openfootball_treats_list_scores_as_pending():
