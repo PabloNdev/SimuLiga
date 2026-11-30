@@ -108,9 +108,7 @@ export function PointsDistribution({
                   className="bar-shape"
                   style={{ fill: selected.team.color, opacity: 0.62 } as CSSProperties}
                 >
-                  <title>
-                    {points} puntos · {formatProbability(probability)}
-                  </title>
+                  <title>{`${points} puntos · ${formatProbability(probability)}`}</title>
                 </rect>
               );
             })}

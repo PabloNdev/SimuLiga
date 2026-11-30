@@ -33,14 +33,32 @@ import { ErrorState, SkeletonPanel } from "@/components/States";
 
 const SIMULATION_MODE: Mode = "1x2";
 
-export function Dashboard() {
-  const [season, setSeason] = useState<SeasonPayload | null>(null);
-  const [projection, setProjection] = useState<ProjectionPayload | null>(null);
-  const [sims, setSims] = useState<number>(DEFAULT_SIMS);
+export function Dashboard({
+  initialSeason,
+  initialProjection,
+}: {
+  initialSeason?: SeasonPayload;
+  initialProjection?: ProjectionPayload;
+} = {}) {
+  const [season, setSeason] = useState<SeasonPayload | null>(
+    initialSeason ?? null,
+  );
+  const [projection, setProjection] = useState<ProjectionPayload | null>(
+    initialProjection ?? null,
+  );
+  const [sims, setSims] = useState<number>(
+    initialProjection?.n_sims ?? DEFAULT_SIMS,
+  );
   const [metric, setMetric] = useState<Metric>("champion");
-  const [startMatchday, setStartMatchday] = useState<number | null>(null);
-  const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [startMatchday, setStartMatchday] = useState<number | null>(
+    initialSeason?.current_matchday ?? null,
+  );
+  const [selectedTeam, setSelectedTeam] = useState<string | null>(
+    initialProjection?.teams[0]?.team.id ?? null,
+  );
+  const [loading, setLoading] = useState(
+    !initialSeason || !initialProjection,
+  );
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -49,7 +67,9 @@ export function Dashboard() {
 
   const pollRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const previousSimsRef = useRef<number>(DEFAULT_SIMS);
+  const previousSimsRef = useRef<number>(
+    initialProjection?.n_sims ?? DEFAULT_SIMS,
+  );
 
   function clearActiveRun() {
     if (pollRef.current !== null) {
