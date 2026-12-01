@@ -22,6 +22,9 @@ ratings para ver qué cambia.
   una pequeña tendencia por jornada.
 - **ELO reconstruido**: cinco temporadas de histórico (2020/21–2024/25) más el
   replay completo de 2025/26, con vistas de evolución por temporada.
+- **ELO histórico**: todos los partidos de Primera División desde 1950/51
+  (25.000+ resultados), con ranking de 60 clubes, récords, evolución y tabla
+  temporada a temporada.
 - **Escenarios**: fuerza un resultado, ajusta el ELO de un equipo o cambia los
   parámetros del modelo y vuelve a simular sin tocar el estado real.
 - **SimuChampions**: formato 2026/27 con 36 equipos, fase de liga de 8 jornadas,
@@ -115,6 +118,7 @@ El backend permite CORS desde `localhost:3000`, `127.0.0.1:3000` y
 | `/evolucion/europa` | Evolución de la clasificación europea |
 | `/evolucion/descenso` | Evolución del descenso |
 | `/elo` | Evolución histórica del ELO |
+| `/historico` | ELO de toda la Primera División desde 1950/51 |
 | `/escenario` | Laboratorio de escenarios (resultados forzados, ELO, parámetros) |
 | `/metodologia` | Modelo, calibración y validación |
 | `/champions` | SimuChampions: fase de liga y proyección |
@@ -179,6 +183,7 @@ Todos los endpoints devuelven JSON. Los de datos incluyen `source`,
 | GET | `/api/ready` | Fuente de datos, versión y número de equipos/partidos |
 | GET | `/api/season` | Equipos, calendario y modelo activo |
 | GET | `/api/elo` | Ratings ELO y su evolución |
+| GET | `/api/elo/historical` | ELO de todos los partidos de liga desde 1950/51 |
 | GET | `/api/matches` | Partidos con probabilidades por resultado |
 | GET | `/api/validation` | Métricas del backtest y reglas de desempate |
 | GET | `/api/projection` | Proyección (`mode`, `sims`, `seed`, `start_matchday`) |
@@ -206,6 +211,9 @@ trabajo con `/api/jobs/{job_id}`.
 - **ELO**: reconstrucción desde 2020/21 partiendo de 1500, con regresión a la
   media entre temporadas y un prior basado en ClubElo para los equipos sin
   histórico reciente.
+- **ELO histórico**: reconstrucción independiente desde 1950/51 con los 25.000+
+  resultados de Primera División, orden cronológico, K=20 y ventaja de casa de
+  60 puntos.
 - **Davidson**: probabilidades de victoria/empate/derrota a partir de la
   diferencia de ELO, con ventaja de campo y parámetro `nu`.
 - **Dixon-Coles**: distribución de marcadores exactos con correlación en
@@ -238,6 +246,7 @@ cd frontend && npm run lint
 | Script | Uso |
 | --- | --- |
 | `calibrate_history.py` | Reconstruye el ELO histórico |
+| `import_historical_elo.py` | Importa los resultados de liga desde 1950/51 |
 | `calibrate_champions.py` | Ajusta el modelo de SimuChampions |
 | `validate_champions_elo.py` | Backtest de cinco temporadas |
 | `verify_champions.py` / `verify_elo_history.py` | Comprobaciones de integridad |
@@ -249,6 +258,7 @@ cd frontend && npm run lint
 ## Documentación
 
 - [`docs/elo.md`](docs/elo.md) — cálculo y evolución del ELO.
+- [`docs/elo-historico.md`](docs/elo-historico.md) — ELO desde 1950/51, fuentes y regeneración.
 - [`docs/elo-calibration-2026.md`](docs/elo-calibration-2026.md) — calibración de los ratings iniciales.
 - [`docs/champions.md`](docs/champions.md) — formato y fuentes de SimuChampions.
 - [`docs/champions-calibration.md`](docs/champions-calibration.md) — ajuste del modelo de Champions.

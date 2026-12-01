@@ -26,6 +26,7 @@ from app.api.serializers import (
 )
 from app.champions.api.routes import router as champions_router
 from app.config import get_settings
+from app.data.historical_elo import build_for_snapshot as build_historical_elo
 from app.data.league import LeagueSnapshot, get_snapshot
 from app.domain.davidson import DavidsonParams
 from app.domain.models import Outcome
@@ -126,6 +127,12 @@ def season() -> dict:
 @app.get("/api/elo")
 def elo() -> dict:
     return serialize_elo(get_snapshot())
+
+
+@app.get("/api/elo/historical")
+def elo_historical() -> dict:
+    """ELO reconstruido con todos los partidos de liga desde 1950/51."""
+    return build_historical_elo(get_snapshot())
 
 
 @app.get("/api/projection")

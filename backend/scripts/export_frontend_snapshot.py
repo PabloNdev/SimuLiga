@@ -69,6 +69,12 @@ def main() -> None:
         total += _write(out, "season.json", season, written)
         total += _write(out, "elo.json", _get(client, "/api/elo"), written)
         total += _write(
+            out,
+            "historical-elo.json",
+            _get(client, "/api/elo/historical"),
+            written,
+        )
+        total += _write(
             out, "validation.json", _get(client, "/api/validation"), written
         )
 

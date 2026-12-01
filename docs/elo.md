@@ -173,6 +173,10 @@ equipo.
 - Una línea que empieza más tarde indica la temporada de entrada del equipo.
 - El pie muestra el primer rating y la variación total hasta 2026/27.
 
+Para la reconstrucción larga desde 1950/51, con los 25.000+ partidos de
+Primera División, consulta [`docs/elo-historico.md`](elo-historico.md) y la
+sección `/historico`.
+
 La tabla de verificación que acompaña al gráfico muestra, por equipo:
 
 - `Final 2024/25`: rating antes de aplicar 2025/26.

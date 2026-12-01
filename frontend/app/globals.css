@@ -3282,3 +3282,218 @@ input[type="range"] {
     gap: 5px 10px;
   }
 }
+/* Histórico ELO (1950/51 en adelante) */
+.historical-records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.historical-record {
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%),
+    var(--surface);
+}
+
+.historical-record-label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.historical-record-value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.historical-record-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.historical-record-detail .team-inline .team-name {
+  max-width: 112px;
+}
+
+.historical-peak-season {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.historical-ranking-table tbody tr.is-podium {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.historical-ranking-table tbody tr.is-podium .pos-cell {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.historical-table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.historical-team-picker {
+  max-height: 152px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+
+.historical-picker-more {
+  border-style: dashed;
+}
+
+.historical-chart {
+  max-height: 470px;
+}
+
+.historical-season-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.historical-season-select .matchday-select {
+  min-width: 148px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.historical-season-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
+    var(--surface);
+}
+
+.historical-season-banner.is-live {
+  border-color: color-mix(in srgb, var(--warning) 40%, var(--line));
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--warning) 11%, transparent), transparent 62%),
+    var(--surface);
+}
+
+.historical-season-main {
+  display: grid;
+  gap: 2px;
+}
+
+.historical-season-kicker {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.historical-season-team {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.historical-season-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.historical-season-side {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.historical-season-table tbody tr.is-champion {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.historical-season-table tbody tr.is-champion .pos-cell {
+  color: var(--good);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .historical-records {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .historical-record-value {
+    font-size: 22px;
+  }
+
+  .historical-season-banner {
+    flex-direction: column;
+  }
+
+  .historical-season-side {
+    text-align: left;
+  }
+
+  .historical-season-select {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .historical-season-select .matchday-select {
+    flex: 1;
+  }
+}
+
+.historical-source-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin-top: 14px;
+}
+
+.historical-source-facts span {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.historical-source-facts strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}

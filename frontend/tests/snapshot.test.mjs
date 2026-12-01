@@ -91,3 +91,29 @@ test("champions snapshot keeps both modes and its 36 teams", async () => {
     assert.ok(matches.matches.length > 0);
   }
 });
+
+test("historical ELO snapshot reconstructs LaLiga since 1950", async () => {
+  const historical = await readJson("historical-elo.json");
+
+  assert.equal(historical.coverage.from_season, 1950);
+  assert.equal(historical.coverage.from_label, "1950/51");
+  assert.ok(historical.coverage.seasons >= 76);
+  assert.ok(historical.coverage.matches >= 25000);
+  assert.ok(historical.coverage.teams >= 60);
+  assert.equal(historical.season_labels.length, historical.seasons.length);
+  assert.equal(historical.teams.length, historical.series.length);
+
+  for (const series of historical.series) {
+    assert.equal(series.values.length, historical.season_labels.length);
+  }
+
+  const first = historical.seasons[0];
+  assert.equal(first.season, 1950);
+  assert.equal(first.champion, "atletico");
+  assert.equal(first.teams.length, 16);
+
+  const cosm = historical.teams.find((team) => team.id === "real-madrid");
+  assert.ok(cosm);
+  assert.ok(cosm.titles >= 34);
+  assert.ok(cosm.seasons >= 76);
+});

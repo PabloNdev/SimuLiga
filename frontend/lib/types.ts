@@ -113,6 +113,135 @@ export interface EloPayload {
   timeline: EloTimeline;
 }
 
+export interface HistoricalSeasonTeam {
+  team_id: string;
+  position: number;
+  points: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goals_for: number;
+  goals_against: number;
+  goal_difference: number;
+  start_elo: number;
+  end_elo: number;
+  delta: number;
+}
+
+export interface HistoricalSeason {
+  season: number;
+  label: string;
+  complete: boolean;
+  matches: number;
+  goals: number;
+  champion: string | null;
+  champion_points: number | null;
+  champion_elo: number | null;
+  elo_leader: string;
+  elo_leader_elo: number;
+  elo_leader_is_champion: boolean;
+  teams: HistoricalSeasonTeam[];
+}
+
+export interface HistoricalTeam {
+  position: number;
+  id: string;
+  name: string;
+  short_name: string;
+  color: string;
+  elo: number;
+  peak: number;
+  peak_season: number;
+  peak_label: string;
+  titles: number;
+  seasons: number;
+  matches: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goals_for: number;
+  goals_against: number;
+  first_season: number;
+  first_label: string;
+  last_season: number;
+  last_label: string;
+  start_elo: number;
+  delta: number;
+  active: boolean;
+}
+
+export interface HistoricalSeries {
+  team_id: string;
+  values: (number | null)[];
+}
+
+export interface HistoricalRecordTeam {
+  team_id: string;
+  name: string;
+  value: number;
+}
+
+export interface HistoricalRecordSeason {
+  team_id: string;
+  name: string;
+  short_name: string;
+  season: number;
+  label: string;
+  delta: number;
+  elo_start: number;
+  elo_end: number;
+}
+
+export interface HistoricalRecords {
+  highest_elo: HistoricalRecordTeam & { season: number; label: string };
+  most_titles: HistoricalRecordTeam;
+  most_seasons: HistoricalRecordTeam & {
+    matches: number;
+    matches_team: string;
+  };
+  biggest_rise: HistoricalRecordSeason | null;
+  biggest_fall: HistoricalRecordSeason | null;
+}
+
+export interface HistoricalCoverage {
+  from_season: number;
+  to_season: number;
+  from_label: string;
+  to_label: string;
+  seasons: number;
+  completed_seasons: number;
+  matches: number;
+  goals: number;
+  teams: number;
+  first_date: string;
+  last_date: string;
+  current_season: number | null;
+  current_label: string | null;
+}
+
+export interface HistoricalEloPayload {
+  source: string;
+  source_url: string;
+  params: {
+    k: number;
+    home_advantage: number;
+    start_rating: number;
+    elo_scale: number;
+  };
+  coverage: HistoricalCoverage;
+  season_labels: string[];
+  seasons: HistoricalSeason[];
+  teams: HistoricalTeam[];
+  series: HistoricalSeries[];
+  records: HistoricalRecords;
+  generated_from: {
+    matches: number;
+    seasons: number;
+    last_date: string;
+  };
+}
+
 export interface SeasonPayload {
   competition: string;
   season: string;

@@ -12,6 +12,7 @@ import {
 } from "@/lib/sim-config";
 import type {
   EloPayload,
+  HistoricalEloPayload,
   JobCreated,
   JobPayload,
   MatchesPayload,
@@ -326,4 +327,13 @@ export function getValidation(signal?: AbortSignal): Promise<ValidationPayload> 
 export function getElo(signal?: AbortSignal): Promise<EloPayload> {
   if (STATIC_DATA) return staticPayload<EloPayload>("elo.json", signal);
   return request<EloPayload>("/api/elo", undefined, signal);
+}
+
+export function getHistoricalElo(
+  signal?: AbortSignal,
+): Promise<HistoricalEloPayload> {
+  if (STATIC_DATA) {
+    return staticPayload<HistoricalEloPayload>("historical-elo.json", signal);
+  }
+  return request<HistoricalEloPayload>("/api/elo/historical", undefined, signal);
 }

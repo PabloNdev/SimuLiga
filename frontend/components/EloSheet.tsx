@@ -337,6 +337,9 @@ margen ≥3   → ×(11 + margen) / 8`}</pre>
             ver el detalle en la página de método.
           </p>
           <div className="page-actions">
+            <Link href="/historico" className="link-arrow">
+              Ver el ELO desde 1950
+            </Link>
             <Link href="/metodologia" className="link-arrow">
               Ver el método completo
             </Link>

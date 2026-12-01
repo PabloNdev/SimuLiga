@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const laligaLinks = [
   { href: "/", label: "Panel" },
   { href: "/evolucion", label: "Evolución" },
+  { href: "/historico", label: "Histórico" },
   { href: "/escenario", label: "Escenarios" },
   { href: "/metodologia", label: "Método" },
   { href: "/elo", label: "ELO" },
