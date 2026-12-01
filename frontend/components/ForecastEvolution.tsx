@@ -17,6 +17,8 @@ import type {
 import { ErrorState, LoadingState } from "@/components/States";
 import { TeamBadge } from "@/components/TeamBadge";
 import { TeamCrest } from "@/components/TeamCrest";
+import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
+import { useChartHover } from "@/lib/use-chart-hover";
 
 const WIDTH = 960;
 const HEIGHT = 420;
@@ -152,7 +154,11 @@ function Sparkline({
         strokeWidth={1.8}
         strokeLinejoin="round"
         strokeLinecap="round"
-      />
+      >
+        <title>
+          {`J1 ${formatProbability(values[0])} → J${values.length} ${formatProbability(values[last])}`}
+        </title>
+      </path>
       <circle cx={x(0)} cy={y(values[0])} r={1.8} fill={color} opacity={0.5} />
       <circle cx={x(last)} cy={y(values[last])} r={2.4} fill={color} />
     </svg>
@@ -320,6 +326,37 @@ function ForecastEvolutionView({
     indexes.add(count - 1);
     return [...indexes].sort((a, b) => a - b);
   }, [data.labels.length]);
+
+  const { containerRef, hover, onPointerMove, onPointerLeave, onPointerCancel } =
+    useChartHover(WIDTH, (viewX) => {
+      if (data.labels.length === 0) return null;
+      if (viewX < MARGIN.left || viewX > WIDTH - MARGIN.right) return null;
+      if (data.labels.length === 1) return 0;
+      const ratio = (viewX - MARGIN.left) / chartWidth;
+      return Math.max(
+        0,
+        Math.min(
+          data.labels.length - 1,
+          Math.round(ratio * (data.labels.length - 1)),
+        ),
+      );
+    });
+
+  const hoverEntries =
+    hover == null
+      ? []
+      : selectedRows
+          .map((row) => ({
+            team: row.team,
+            value: row.series?.[metric][hover.index] ?? 0,
+          }))
+          .sort((a, b) => b.value - a.value)
+          .map(({ team, value }) => ({
+            key: team.id,
+            label: team.name,
+            color: team.color,
+            value: formatProbability(value),
+          }));
 
   const riser = [...rows].sort((a, b) => b.delta - a.delta)[0];
   const faller = [...rows].sort((a, b) => a.delta - b.delta)[0];
@@ -515,12 +552,19 @@ function ForecastEvolutionView({
               Selecciona al menos un equipo para dibujar su evolución.
             </p>
           ) : (
-            <svg
-              className="forecast-chart"
-              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-              role="img"
-              aria-label={`Evolución de ${config.label.toLowerCase()} jornada a jornada`}
+            <div
+              className="chart-hover-surface"
+              ref={containerRef}
+              onPointerMove={onPointerMove}
+              onPointerLeave={onPointerLeave}
+              onPointerCancel={onPointerCancel}
             >
+              <svg
+                className="forecast-chart"
+                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                role="img"
+                aria-label={`Evolución de ${config.label.toLowerCase()} jornada a jornada`}
+              >
               <g className="forecast-grid">
                 {yTicks.map((tick) => (
                   <line
@@ -598,9 +642,7 @@ function ForecastEvolutionView({
                       strokeLinejoin="round"
                       strokeLinecap="round"
                       opacity={0.9}
-                    >
-                      <title>{`${row.team.name}: ${formatProbability(row.current)}`}</title>
-                    </path>
+                    />
                     <circle
                       cx={x(indexLast)}
                       cy={y(values[values.length - 1])}
@@ -610,13 +652,48 @@ function ForecastEvolutionView({
                   </g>
                 );
               })}
+              {hover ? (
+                <g className="chart-hover-layer" aria-hidden="true">
+                  <line
+                    className="chart-hover-line"
+                    x1={x(hover.index)}
+                    x2={x(hover.index)}
+                    y1={MARGIN.top}
+                    y2={HEIGHT - MARGIN.bottom}
+                  />
+                  {selectedRows.map((row) => {
+                    const value = row.series?.[metric][hover.index];
+                    if (value == null) return null;
+                    return (
+                      <circle
+                        key={`hover-${row.team.id}`}
+                        className="chart-hover-dot"
+                        cx={x(hover.index)}
+                        cy={y(value)}
+                        r={3.2}
+                        fill={row.team.color}
+                      />
+                    );
+                  })}
+                </g>
+              ) : null}
             </svg>
+              {hover ? (
+                <ChartTooltip
+                  title={`${data.labels[hover.index]} · ${config.label}`}
+                  entries={hoverEntries}
+                  left={hover.left}
+                  top={tooltipTop(hover.top, hover.height, hoverEntries.length)}
+                  flip={hover.flip}
+                />
+              ) : null}
+            </div>
           )}
 
           <p className="panel-note" style={{ marginTop: 8 }}>
             Cada punto es la previsión al empezar esa jornada: la J1 no usa
             resultados y la última coincide con la proyección actual. Pasa el
-            cursor por una línea para ver el equipo y su probabilidad.
+            cursor por una jornada para ver todos los equipos seleccionados.
           </p>
         </div>
       </section>

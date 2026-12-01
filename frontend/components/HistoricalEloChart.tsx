@@ -4,7 +4,9 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { HistoricalSeries, HistoricalTeam } from "@/lib/types";
 import { formatElo } from "@/lib/format";
+import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
 import { TeamCrest } from "@/components/TeamCrest";
+import { useChartHover } from "@/lib/use-chart-hover";
 
 const WIDTH = 960;
 const HEIGHT = 410;
@@ -30,8 +32,6 @@ export function HistoricalEloChart({
   const [rangeStart, setRangeStart] = useState(0);
   const [rangeEnd, setRangeEnd] = useState(lastIndex);
   const [showAll, setShowAll] = useState(false);
-
-  if (labels.length === 0 || series.length === 0) return null;
 
   const start = Math.min(rangeStart, rangeEnd);
   const end = Math.max(rangeStart, rangeEnd);
@@ -72,6 +72,43 @@ export function HistoricalEloChart({
       ),
     ),
   );
+
+  const { containerRef, hover, onPointerMove, onPointerLeave, onPointerCancel } =
+    useChartHover(WIDTH, (viewX) => {
+      if (visibleLabels.length === 0) return null;
+      if (viewX < MARGIN.left || viewX > WIDTH - MARGIN.right) return null;
+      const ratio = (viewX - MARGIN.left) / chartWidth;
+      return Math.max(
+        0,
+        Math.min(
+          visibleLabels.length - 1,
+          Math.round(ratio * (visibleLabels.length - 1)),
+        ),
+      );
+    });
+
+  const hoverEntries =
+    hover == null
+      ? []
+      : lineSeries
+          .map(({ team, values: entryValues }) => ({
+            team,
+            value: entryValues[hover.index],
+          }))
+          .sort((a, b) => {
+            if (a.value == null) return 1;
+            if (b.value == null) return -1;
+            return b.value - a.value;
+          })
+          .map(({ team, value }) => ({
+            key: team.id,
+            label: team.name,
+            color: team.color,
+            value: value == null ? "—" : formatElo(value),
+            muted: value == null,
+          }));
+
+  if (labels.length === 0 || series.length === 0) return null;
 
   function toggle(teamId: string) {
     setSelected((current) => {
@@ -206,12 +243,19 @@ export function HistoricalEloChart({
             Selecciona al menos un equipo con datos en el rango.
           </p>
         ) : (
-          <svg
-            className="elo-combined-chart historical-chart"
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            role="img"
-            aria-label="Evolución del ELO histórico de los equipos seleccionados"
+          <div
+            className="chart-hover-surface"
+            ref={containerRef}
+            onPointerMove={onPointerMove}
+            onPointerLeave={onPointerLeave}
+            onPointerCancel={onPointerCancel}
           >
+            <svg
+              className="elo-combined-chart historical-chart"
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              role="img"
+              aria-label="Evolución del ELO histórico de los equipos seleccionados"
+            >
             <g className="elo-chart-grid">
               {yTicks.map((tick) => (
                 <line
@@ -282,9 +326,7 @@ export function HistoricalEloChart({
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     opacity={index < 3 ? 0.95 : 0.72}
-                  >
-                    <title>{team.name}</title>
-                  </path>
+                  />
                   {last ? (
                     <circle
                       cx={last.x}
@@ -296,13 +338,48 @@ export function HistoricalEloChart({
                 </g>
               );
             })}
+            {hover ? (
+              <g className="chart-hover-layer" aria-hidden="true">
+                <line
+                  className="chart-hover-line"
+                  x1={x(hover.index)}
+                  x2={x(hover.index)}
+                  y1={MARGIN.top}
+                  y2={HEIGHT - MARGIN.bottom}
+                />
+                {lineSeries.map(({ team, values: entryValues }) => {
+                  const value = entryValues[hover.index];
+                  return value == null ? null : (
+                    <circle
+                      key={`hover-${team.id}`}
+                      className="chart-hover-dot"
+                      cx={x(hover.index)}
+                      cy={y(value)}
+                      r={3.2}
+                      fill={team.color}
+                    />
+                  );
+                })}
+              </g>
+            ) : null}
           </svg>
+            {hover ? (
+              <ChartTooltip
+                title={visibleLabels[hover.index]}
+                entries={hoverEntries}
+                left={hover.left}
+                top={tooltipTop(hover.top, hover.height, hoverEntries.length)}
+                flip={hover.flip}
+              />
+            ) : null}
+          </div>
         )}
 
         <p className="panel-note" style={{ marginTop: 8 }}>
           El ELO de cada punto es el rating al cierre de esa temporada; en la
           actual, el del último partido jugado. La línea discontinua marca el
-          origen de 1500. Puedes comparar hasta 60 clubes.
+          origen de 1500. Pasa el cursor por una temporada para ver todos los
+          ratings seleccionados.
         </p>
       </div>
     </section>

@@ -133,7 +133,11 @@ export function EloHistoryPanel({
                         r={1.8}
                         fill={team.color}
                         opacity={0.9}
-                      />
+                      >
+                        <title>
+                          {`${history.seasons[index]} · ${formatElo(point.value)}`}
+                        </title>
+                      </circle>
                     ) : null,
                   )}
                   {last ? (

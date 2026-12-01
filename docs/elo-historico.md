@@ -177,7 +177,9 @@ La ruta `/historico` incluye:
 - Tarjetas de récords: ELO más alto, más títulos, más temporadas, mayor subida
   y mayor caída.
 - Ranking histórico ordenable por ELO, pico, títulos o temporadas.
-- Gráfico comparado con selector de clubes y rango de temporadas.
+- Gráfico comparado con selector de clubes y rango de temporadas. Al pasar el
+  cursor por una temporada se muestra una ventana con todos los ratings
+  seleccionados para esa fecha.
 - Explorador de temporada con campeón, líder ELO y tabla completa.
 - Metodología y enlace al ELO de la temporada actual.
 

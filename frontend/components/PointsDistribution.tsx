@@ -1,7 +1,9 @@
 import type { CSSProperties } from "react";
 import type { TeamProjection } from "@/lib/types";
 import { formatProbability } from "@/lib/format";
+import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
 import { TeamCrest } from "@/components/TeamCrest";
+import { useChartHover } from "@/lib/use-chart-hover";
 
 const WIDTH = 760;
 const HEIGHT = 230;
@@ -36,6 +38,30 @@ export function PointsDistribution({
   const ticks = [];
   for (let point = 0; point <= maxPoints; point += 10) ticks.push(point);
 
+  const { containerRef, hover, onPointerMove, onPointerLeave, onPointerCancel } =
+    useChartHover(WIDTH, (viewX) => {
+      if (visible.length === 0) return null;
+      if (viewX < MARGIN.left || viewX > WIDTH - MARGIN.right) return null;
+      const ratio = (viewX - MARGIN.left) / plotWidth;
+      return Math.max(
+        0,
+        Math.min(visible.length - 1, Math.floor(ratio * visible.length)),
+      );
+    });
+  const hoverX =
+    hover == null ? null : MARGIN.left + (hover.index + 0.5) * barWidth;
+  const hoverEntries =
+    hover == null
+      ? []
+      : [
+          {
+            key: selected.team.id,
+            label: selected.team.name,
+            color: selected.team.color,
+            value: formatProbability(visible[hover.index] ?? 0),
+          },
+        ];
+
   return (
     <section className="panel">
       <div className="panel-head">
@@ -43,7 +69,8 @@ export function PointsDistribution({
           <h2 className="panel-title">Distribución de puntos</h2>
           <span className="panel-note">
             Elige un equipo para ver dónde suele terminar. La banda clara
-            concentra el 80% central de las simulaciones.
+            concentra el 80% central de las simulaciones. Pasa el cursor por una
+            barra para ver su probabilidad.
           </span>
         </div>
         <span className="chip">
@@ -67,12 +94,19 @@ export function PointsDistribution({
         </div>
 
         <div className="distribution-grid">
-          <svg
-            className="distribution-chart"
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            role="img"
-            aria-label={`Distribución de puntos de ${selected.team.name}: mediana ${selected.median_points}, rango ${selected.p10_points} a ${selected.p90_points}`}
+          <div
+            className="chart-hover-surface"
+            ref={containerRef}
+            onPointerMove={onPointerMove}
+            onPointerLeave={onPointerLeave}
+            onPointerCancel={onPointerCancel}
           >
+            <svg
+              className="distribution-chart"
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              role="img"
+              aria-label={`Distribución de puntos de ${selected.team.name}: mediana ${selected.median_points}, rango ${selected.p10_points} a ${selected.p90_points}`}
+            >
             <rect
               x={bandStart}
               y={MARGIN.top}
@@ -107,9 +141,7 @@ export function PointsDistribution({
                   rx={1.5}
                   className="bar-shape"
                   style={{ fill: selected.team.color, opacity: 0.62 } as CSSProperties}
-                >
-                  <title>{`${points} puntos · ${formatProbability(probability)}`}</title>
-                </rect>
+                />
               );
             })}
             <line
@@ -129,7 +161,28 @@ export function PointsDistribution({
               y2={MARGIN.top + plotHeight}
               className="axis"
             />
+            {hover && hoverX != null ? (
+              <g className="chart-hover-layer" aria-hidden="true">
+                <line
+                  className="chart-hover-line"
+                  x1={hoverX}
+                  x2={hoverX}
+                  y1={MARGIN.top}
+                  y2={MARGIN.top + plotHeight}
+                />
+              </g>
+            ) : null}
           </svg>
+            {hover ? (
+              <ChartTooltip
+                title={`${hover.index} puntos`}
+                entries={hoverEntries}
+                left={hover.left}
+                top={tooltipTop(hover.top, hover.height, hoverEntries.length)}
+                flip={hover.flip}
+              />
+            ) : null}
+          </div>
 
           <div className="team-summary">
             <div className="summary-line">

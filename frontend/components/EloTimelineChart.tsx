@@ -4,7 +4,9 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { EloTeam, EloTimeline } from "@/lib/types";
 import { formatElo } from "@/lib/format";
+import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
 import { TeamCrest } from "@/components/TeamCrest";
+import { useChartHover } from "@/lib/use-chart-hover";
 
 const WIDTH = 960;
 const HEIGHT = 380;
@@ -49,10 +51,6 @@ export function EloTimelineChart({
   );
   const [rangeStart, setRangeStart] = useState(0);
   const [rangeEnd, setRangeEnd] = useState(lastIndex);
-
-  if (timeline.dates.length === 0 || timeline.series.length === 0) {
-    return null;
-  }
 
   const start = Math.min(rangeStart, rangeEnd);
   const end = Math.max(rangeStart, rangeEnd);
@@ -103,6 +101,47 @@ export function EloTimelineChart({
       ),
     ),
   );
+
+  const { containerRef, hover, onPointerMove, onPointerLeave, onPointerCancel } =
+    useChartHover(WIDTH, (viewX) => {
+      if (visibleDates.length === 0) return null;
+      if (viewX < MARGIN.left || viewX > WIDTH - MARGIN.right) return null;
+      let nearest = 0;
+      let distance = Number.POSITIVE_INFINITY;
+      visibleDates.forEach((date, index) => {
+        const candidate = Math.abs(x(date) - viewX);
+        if (candidate < distance) {
+          distance = candidate;
+          nearest = index;
+        }
+      });
+      return nearest;
+    });
+
+  const hoverEntries =
+    hover == null
+      ? []
+      : lineSeries
+          .map(({ team, values }) => ({
+            team,
+            value: values[hover.index],
+          }))
+          .sort((a, b) => {
+            if (a.value == null) return 1;
+            if (b.value == null) return -1;
+            return b.value - a.value;
+          })
+          .map(({ team, value }) => ({
+            key: team.id,
+            label: team.name,
+            color: team.color,
+            value: value == null ? "—" : formatElo(value),
+            muted: value == null,
+          }));
+
+  if (timeline.dates.length === 0 || timeline.series.length === 0) {
+    return null;
+  }
 
   function toggle(teamId: string) {
     setSelected((current) => {
@@ -231,12 +270,19 @@ export function EloTimelineChart({
             Selecciona al menos un equipo con datos en el rango.
           </p>
         ) : (
-          <svg
-            className="elo-combined-chart"
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            role="img"
-            aria-label="Evolución del ELO de los equipos seleccionados"
+          <div
+            className="chart-hover-surface"
+            ref={containerRef}
+            onPointerMove={onPointerMove}
+            onPointerLeave={onPointerLeave}
+            onPointerCancel={onPointerCancel}
           >
+            <svg
+              className="elo-combined-chart"
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              role="img"
+              aria-label="Evolución del ELO de los equipos seleccionados"
+            >
             <g className="elo-chart-grid">
               {yTicks.map((tick) => (
                 <line
@@ -307,21 +353,54 @@ export function EloTimelineChart({
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     opacity={0.88}
-                  >
-                    <title>{team.name}</title>
-                  </path>
+                  />
                   {last ? (
                     <circle cx={last.x} cy={last.y} r={2.6} fill={team.color} />
                   ) : null}
                 </g>
               );
             })}
+            {hover ? (
+              <g className="chart-hover-layer" aria-hidden="true">
+                <line
+                  className="chart-hover-line"
+                  x1={x(visibleDates[hover.index])}
+                  x2={x(visibleDates[hover.index])}
+                  y1={MARGIN.top}
+                  y2={HEIGHT - MARGIN.bottom}
+                />
+                {lineSeries.map(({ team, values }) => {
+                  const value = values[hover.index];
+                  return value == null ? null : (
+                    <circle
+                      key={`hover-${team.id}`}
+                      className="chart-hover-dot"
+                      cx={x(visibleDates[hover.index])}
+                      cy={y(value)}
+                      r={3}
+                      fill={team.color}
+                    />
+                  );
+                })}
+              </g>
+            ) : null}
           </svg>
+            {hover ? (
+              <ChartTooltip
+                title={formatLong(visibleDates[hover.index])}
+                entries={hoverEntries}
+                left={hover.left}
+                top={tooltipTop(hover.top, hover.height, hoverEntries.length)}
+                flip={hover.flip}
+              />
+            ) : null}
+          </div>
         )}
 
         <p className="panel-note" style={{ marginTop: 8 }}>
           El histórico 2020/21–2024/25 usa snapshots mensuales; 2025/26 y
-          2026/27 añaden jornadas. La línea discontinua marca 1500.
+          2026/27 añaden jornadas. Pasa el cursor por una fecha para ver todos los
+          ratings seleccionados. La línea discontinua marca 1500.
         </p>
       </div>
     </section>
