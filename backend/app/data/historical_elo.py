@@ -728,3 +728,76 @@ def build_for_snapshot(snapshot: "LeagueSnapshot") -> dict:
         tuple(bundled) + tuple(extra),
         incomplete_seasons=incomplete,
     )
+
+
+_SNAPSHOT_RATINGS_CACHE: dict[
+    str, tuple[dict[str, float], dict[int, dict[str, float]]]
+] = {}
+
+
+def ratings_for_snapshot(
+    snapshot: "LeagueSnapshot",
+) -> tuple[dict[str, float], dict[int, dict[str, float]]]:
+    """Return (current_ratings, elo_by_matchday) from the 1950 historical Elo."""
+    cached = _SNAPSHOT_RATINGS_CACHE.get(snapshot.data_version)
+    if cached is not None:
+        return cached
+
+    payload = build_for_snapshot(snapshot)
+    historical_current = {
+        team["id"]: float(team["elo"]) for team in payload["teams"]
+    }
+
+    season_start: dict[str, float] = {}
+    if payload["coverage"].get("current_season") is not None and payload["seasons"]:
+        last_season = payload["seasons"][-1]
+        for entry in last_season.get("teams", []):
+            season_start[entry["team_id"]] = float(entry["start_elo"])
+
+    running: dict[str, float] = {
+        team.id: season_start.get(
+            team.id, historical_current.get(team.id, 1500.0)
+        )
+        for team in snapshot.teams
+    }
+    elo_by_matchday: dict[int, dict[str, float]] = {
+        1: {team_id: round(val, 2) for team_id, val in running.items()}
+    }
+
+    matchdays = sorted({match.matchday for match in snapshot.matches})
+    for md in matchdays:
+        played_group = [
+            match
+            for match in snapshot.matches
+            if match.matchday == md and match.is_played and match.has_score
+        ]
+        if not played_group:
+            continue
+        for match in played_group:
+            if match.home_id not in running or match.away_id not in running:
+                continue
+            next_home, next_away = update_ratings(
+                running[match.home_id],
+                running[match.away_id],
+                int(match.home_goals),
+                int(match.away_goals),
+                k=DEFAULT_K,
+                home_advantage=DEFAULT_HOME_ADVANTAGE,
+            )
+            running[match.home_id] = next_home
+            running[match.away_id] = next_away
+        elo_by_matchday[md + 1] = {
+            team_id: round(val, 2) for team_id, val in running.items()
+        }
+
+    current_ratings = {
+        team.id: round(
+            historical_current.get(team.id, running.get(team.id, 1500.0)), 2
+        )
+        for team in snapshot.teams
+    }
+    result = (current_ratings, elo_by_matchday)
+    if len(_SNAPSHOT_RATINGS_CACHE) >= 8:
+        _SNAPSHOT_RATINGS_CACHE.pop(next(iter(_SNAPSHOT_RATINGS_CACHE)))
+    _SNAPSHOT_RATINGS_CACHE[snapshot.data_version] = result
+    return result

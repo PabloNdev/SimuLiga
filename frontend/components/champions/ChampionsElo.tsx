@@ -1,17 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { getChampionsElo } from "@/lib/champions-api";
 import type { ChampionsEloPayload } from "@/lib/champions-types";
 import { deltaTone, formatElo, formatSignedPoints } from "@/lib/format";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { ErrorState, LoadingState } from "@/components/States";
 import { EloTimelineChart } from "@/components/EloTimelineChart";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 export function ChampionsElo() {
   const [elo, setElo] = useState<ChampionsEloPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  type ChampionsEloSortKey =
+    | "position"
+    | "team"
+    | "elo"
+    | "start_elo"
+    | "delta"
+    | "played";
+  const { sort, toggleSort } = useTableSort<ChampionsEloSortKey>(null, "asc");
+
+  const sortedTeams = useMemo(
+    () =>
+      sortRowsBy(elo?.teams ?? [], sort, (team, key) => {
+        switch (key) {
+          case "position":
+            return team.position;
+          case "team":
+            return team.name;
+          case "elo":
+            return team.elo;
+          case "start_elo":
+            return team.start_elo;
+          case "delta":
+            return team.delta;
+          case "played":
+            return team.played;
+        }
+      }),
+    [elo?.teams, sort],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -198,16 +229,28 @@ export function ChampionsElo() {
               <table className="league-table champions-table">
                 <thead>
                   <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Equipo</th>
-                    <th scope="col">ELO</th>
-                    <th scope="col">Inicio</th>
-                    <th scope="col">Δ</th>
-                    <th scope="col">PJ</th>
+                    <SortableTh column="position" sort={sort} onSort={toggleSort} initialDirection="asc">
+                      #
+                    </SortableTh>
+                    <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+                      Equipo
+                    </SortableTh>
+                    <SortableTh column="elo" sort={sort} onSort={toggleSort}>
+                      ELO
+                    </SortableTh>
+                    <SortableTh column="start_elo" sort={sort} onSort={toggleSort}>
+                      Inicio
+                    </SortableTh>
+                    <SortableTh column="delta" sort={sort} onSort={toggleSort}>
+                      Δ
+                    </SortableTh>
+                    <SortableTh column="played" sort={sort} onSort={toggleSort}>
+                      PJ
+                    </SortableTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {elo.teams.map((team) => (
+                  {sortedTeams.map((team) => (
                     <tr key={team.id}>
                       <td className="pos-cell">{team.position}</td>
                       <td className="team-cell">

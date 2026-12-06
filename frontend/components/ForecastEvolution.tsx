@@ -15,10 +15,12 @@ import type {
   Team,
 } from "@/lib/types";
 import { ErrorState, LoadingState } from "@/components/States";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 import { TeamCrest } from "@/components/TeamCrest";
 import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
 import { useChartHover } from "@/lib/use-chart-hover";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 
 const WIDTH = 960;
 const HEIGHT = 420;
@@ -400,6 +402,27 @@ function ForecastEvolutionView({
     }));
   }
 
+  const { sort: tableSort, toggleSort: toggleTableSort } = useTableSort<
+    "team" | "first" | "current" | "delta" | "trend"
+  >(null, "desc");
+  const sortedRows = useMemo(
+    () =>
+      sortRowsBy(rows, tableSort, (row, key) => {
+        switch (key) {
+          case "team":
+            return row.team.name;
+          case "first":
+            return row.first;
+          case "current":
+            return row.current;
+          case "delta":
+          case "trend":
+            return row.delta;
+        }
+      }),
+    [rows, tableSort],
+  );
+
   return (
     <div className="container">
       <div className="page-head">
@@ -715,17 +738,30 @@ function ForecastEvolutionView({
             <table className="league-table forecast-table">
               <thead>
                 <tr>
-                  <th scope="col">Equipo</th>
-                  <th scope="col">J1</th>
-                  <th scope="col">Hoy</th>
-                  <th scope="col">Δ</th>
-                  <th scope="col" className="forecast-spark-cell">
+                  <SortableTh column="team" sort={tableSort} onSort={toggleTableSort} initialDirection="asc">
+                    Equipo
+                  </SortableTh>
+                  <SortableTh column="first" sort={tableSort} onSort={toggleTableSort}>
+                    J1
+                  </SortableTh>
+                  <SortableTh column="current" sort={tableSort} onSort={toggleTableSort}>
+                    Hoy
+                  </SortableTh>
+                  <SortableTh column="delta" sort={tableSort} onSort={toggleTableSort}>
+                    Δ
+                  </SortableTh>
+                  <SortableTh
+                    column="trend"
+                    sort={tableSort}
+                    onSort={toggleTableSort}
+                    className="forecast-spark-cell"
+                  >
                     Tendencia
-                  </th>
+                  </SortableTh>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
+                {sortedRows.map((row) => {
                   const isOn = selected.has(row.team.id);
                   return (
                     <tr

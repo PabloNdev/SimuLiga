@@ -36,6 +36,8 @@ import {
   SimulationProgressNotice,
 } from "@/components/SimSizeControl";
 import { TeamBadge } from "@/components/TeamBadge";
+import { SortableTh } from "@/components/SortableTh";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 
 export function ScenarioLab() {
   const router = useRouter();
@@ -55,6 +57,19 @@ export function ScenarioLab() {
   const [runError, setRunError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
+  type ScenarioSortKey =
+    | "team"
+    | "base_champion"
+    | "champion"
+    | "delta_champion"
+    | "base_top4"
+    | "top4"
+    | "delta_top4"
+    | "relegation"
+    | "expected_points"
+    | "delta_points";
+  const { sort: tableSort, toggleSort: toggleTableSort } =
+    useTableSort<ScenarioSortKey>(null, "desc");
 
   const maxSims = STATIC_DATA ? LALIGA_MAX_SIMS : LALIGA_SYNC_API_LIMIT;
   const baselineSims = Math.min(state.sims, 25_000);
@@ -84,6 +99,9 @@ export function ScenarioLab() {
           baselineSims,
           effectiveStart,
           controller.signal,
+          undefined,
+          42,
+          state.eloSource,
         );
         if (controller.signal.aborted) return;
         setBaseline(baselinePayload);
@@ -98,7 +116,7 @@ export function ScenarioLab() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [state.mode, state.startMatchday, baselineSims, reloadKey]);
+  }, [state.mode, state.startMatchday, state.eloSource, baselineSims, reloadKey]);
 
   const hasChanges = useMemo(() => {
     return (
@@ -153,6 +171,7 @@ export function ScenarioLab() {
             sims: state.sims,
             seed: 42,
             start_matchday: effectiveStart,
+            elo_source: state.eloSource,
             elo_delta: state.elo,
             forced_results: state.forced,
             ...(state.homeAdvantage !== null
@@ -219,6 +238,35 @@ export function ScenarioLab() {
   const projectionTeams = useMemo(
     () => displayResult?.teams ?? activeBaseline?.teams ?? [],
     [displayResult, activeBaseline],
+  );
+  const sortedProjectionTeams = useMemo(
+    () =>
+      sortRowsBy(projectionTeams, tableSort, (team, key) => {
+        const base = baselineMap.get(team.team.id);
+        switch (key) {
+          case "team":
+            return team.team.name;
+          case "base_champion":
+            return base?.champion_probability ?? null;
+          case "champion":
+            return team.champion_probability;
+          case "delta_champion":
+            return team.champion_probability - (base?.champion_probability ?? 0);
+          case "base_top4":
+            return base?.top4_probability ?? null;
+          case "top4":
+            return team.top4_probability;
+          case "delta_top4":
+            return team.top4_probability - (base?.top4_probability ?? 0);
+          case "relegation":
+            return team.relegation_probability;
+          case "expected_points":
+            return team.expected_points;
+          case "delta_points":
+            return team.expected_points - (base?.expected_points ?? 0);
+        }
+      }),
+    [projectionTeams, tableSort, baselineMap],
   );
   const currentFavorite = [...projectionTeams].sort(
     (a, b) => b.champion_probability - a.champion_probability,
@@ -355,6 +403,7 @@ export function ScenarioLab() {
           <span className="chip">
             Base J<strong>{state.startMatchday}</strong> ·{" "}
             {baselineSims.toLocaleString("es-ES")} sims
+            {state.eloSource === "1950" ? " · ELO 1950" : ""}
           </span>
           <span className={`chip ${running ? "chip-accent" : ""}`}>
             {running
@@ -388,6 +437,34 @@ export function ScenarioLab() {
                 setState((current) => ({ ...current, sims: nextSims }))
               }
             />
+          </div>
+
+          <div className="control-block">
+            <h3>Base del ELO</h3>
+            <p className="control-hint">
+              Elige si la simulación parte del ELO calculado desde 2020/21 o del
+              ELO actual acumulado desde 1950/51.
+            </p>
+            <div className="segmented" role="group" aria-label="Base del cálculo ELO">
+              <button
+                type="button"
+                aria-pressed={state.eloSource === "2020"}
+                onClick={() =>
+                  setState((current) => ({ ...current, eloSource: "2020" }))
+                }
+              >
+                Desde 2020
+              </button>
+              <button
+                type="button"
+                aria-pressed={state.eloSource === "1950"}
+                onClick={() =>
+                  setState((current) => ({ ...current, eloSource: "1950" }))
+                }
+              >
+                Histórico 1950
+              </button>
+            </div>
           </div>
 
           <div className="control-block">
@@ -658,22 +735,40 @@ export function ScenarioLab() {
                 <table className="league-table comparison-table">
                   <thead>
                     <tr>
-                      <th scope="col">Equipo</th>
-                      <th scope="col">Campeón base</th>
-                      <th scope="col">Campeón esc.</th>
-                      <th scope="col">Δ</th>
-                      <th scope="col" className="optional">
+                      <SortableTh column="team" sort={tableSort} onSort={toggleTableSort} initialDirection="asc">
+                        Equipo
+                      </SortableTh>
+                      <SortableTh column="base_champion" sort={tableSort} onSort={toggleTableSort}>
+                        Campeón base
+                      </SortableTh>
+                      <SortableTh column="champion" sort={tableSort} onSort={toggleTableSort}>
+                        Campeón esc.
+                      </SortableTh>
+                      <SortableTh column="delta_champion" sort={tableSort} onSort={toggleTableSort}>
+                        Δ
+                      </SortableTh>
+                      <SortableTh column="base_top4" sort={tableSort} onSort={toggleTableSort} className="optional">
                         Top 4 base
-                      </th>
-                      <th scope="col">Top 4 esc.</th>
-                      <th scope="col">Δ</th>
-                      <th scope="col">Descenso esc.</th>
-                      <th scope="col">Pts esp.</th>
-                      <th scope="col">Δ pts</th>
+                      </SortableTh>
+                      <SortableTh column="top4" sort={tableSort} onSort={toggleTableSort}>
+                        Top 4 esc.
+                      </SortableTh>
+                      <SortableTh column="delta_top4" sort={tableSort} onSort={toggleTableSort}>
+                        Δ
+                      </SortableTh>
+                      <SortableTh column="relegation" sort={tableSort} onSort={toggleTableSort}>
+                        Descenso esc.
+                      </SortableTh>
+                      <SortableTh column="expected_points" sort={tableSort} onSort={toggleTableSort}>
+                        Pts esp.
+                      </SortableTh>
+                      <SortableTh column="delta_points" sort={tableSort} onSort={toggleTableSort}>
+                        Δ pts
+                      </SortableTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {projectionTeams.map((team) => {
+                    {sortedProjectionTeams.map((team) => {
                       const base = baselineMap.get(team.team.id);
                       const deltaChampion =
                         team.champion_probability -

@@ -1,4 +1,4 @@
-import type { Mode, ModelInfo, Outcome } from "@/lib/types";
+import type { EloSource, Mode, ModelInfo, Outcome } from "@/lib/types";
 import {
   clampSimSize,
   DEFAULT_SIMS,
@@ -7,6 +7,7 @@ import {
 
 export interface ScenarioState {
   mode: Mode;
+  eloSource: EloSource;
   elo: Record<string, number>;
   forced: Record<string, Outcome>;
   homeAdvantage: number | null;
@@ -17,6 +18,7 @@ export interface ScenarioState {
 
 export const DEFAULT_SCENARIO: ScenarioState = {
   mode: "1x2",
+  eloSource: "2020",
   elo: {},
   forced: {},
   homeAdvantage: null,
@@ -75,8 +77,12 @@ export function parseScenario(params: URLSearchParams): ScenarioState {
     return Number.isFinite(value) ? value : null;
   };
 
+  const eloSource: EloSource =
+    params.get("elo_source") === "1950" ? "1950" : "2020";
+
   return {
     mode,
+    eloSource,
     elo,
     forced,
     homeAdvantage: numberOrNull("h"),
@@ -114,6 +120,9 @@ export function buildScenarioParams(state: ScenarioState): URLSearchParams {
   }
   if (state.sims !== DEFAULT_SCENARIO.sims) {
     params.set("sims", String(state.sims));
+  }
+  if (state.eloSource !== DEFAULT_SCENARIO.eloSource) {
+    params.set("elo_source", state.eloSource);
   }
   params.set("start", String(state.startMatchday));
   return params;

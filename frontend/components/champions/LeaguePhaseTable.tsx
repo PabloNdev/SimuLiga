@@ -1,7 +1,12 @@
+"use client";
+
+import { useMemo } from "react";
 import type {
   ChampionsMatchItem,
   ChampionsStanding,
 } from "@/lib/champions-types";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 type PotResult = "win" | "draw" | "loss" | null;
@@ -77,36 +82,111 @@ export function LeaguePhaseTable({
   standings: ChampionsStanding[];
   matches: ChampionsMatchItem[];
 }) {
-  const matchesByTeam = new Map<string, ChampionsMatchItem[]>();
-  for (const match of matches) {
-    for (const teamId of [match.home.id, match.away.id]) {
-      const list = matchesByTeam.get(teamId);
-      if (list) list.push(match);
-      else matchesByTeam.set(teamId, [match]);
+  const matchesByTeam = useMemo(() => {
+    const map = new Map<string, ChampionsMatchItem[]>();
+    for (const match of matches) {
+      for (const teamId of [match.home.id, match.away.id]) {
+        const list = map.get(teamId);
+        if (list) list.push(match);
+        else map.set(teamId, [match]);
+      }
     }
-  }
+    return map;
+  }, [matches]);
+
+  type LeaguePhaseSortKey =
+    | "position"
+    | "team"
+    | "pot"
+    | "played"
+    | "won"
+    | "drawn"
+    | "lost"
+    | "gf"
+    | "ga"
+    | "gd"
+    | "points";
+  const { sort, toggleSort } = useTableSort<LeaguePhaseSortKey>(null, "asc");
+
+  const sortedStandings = useMemo(
+    () =>
+      sortRowsBy(standings, sort, (row, key) => {
+        switch (key) {
+          case "position":
+            return row.position;
+          case "team":
+            return row.team.name;
+          case "pot":
+            return row.team.pot ?? null;
+          case "played":
+            return row.played;
+          case "won":
+            return row.won;
+          case "drawn":
+            return row.drawn;
+          case "lost":
+            return row.lost;
+          case "gf":
+            return row.goals_for;
+          case "ga":
+            return row.goals_against;
+          case "gd":
+            return row.goal_difference;
+          case "points":
+            return row.points;
+        }
+      }),
+    [standings, sort],
+  );
+
   return (
     <div className="table-wrap">
       <table className="league-table champions-table">
         <thead>
           <tr>
-            <th scope="col">#</th>
-            <th scope="col">Equipo</th>
-            <th scope="col" title="Resultados contra los bombos 1 a 4">
+            <SortableTh column="position" sort={sort} onSort={toggleSort} initialDirection="asc">
+              #
+            </SortableTh>
+            <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+              Equipo
+            </SortableTh>
+            <SortableTh
+              column="pot"
+              sort={sort}
+              onSort={toggleSort}
+              initialDirection="asc"
+              title="Resultados contra los bombos 1 a 4"
+            >
               Bombos
-            </th>
-            <th scope="col">PJ</th>
-            <th scope="col">G</th>
-            <th scope="col">E</th>
-            <th scope="col">P</th>
-            <th scope="col">GF</th>
-            <th scope="col">GC</th>
-            <th scope="col">DG</th>
-            <th scope="col">Pts</th>
+            </SortableTh>
+            <SortableTh column="played" sort={sort} onSort={toggleSort}>
+              PJ
+            </SortableTh>
+            <SortableTh column="won" sort={sort} onSort={toggleSort}>
+              G
+            </SortableTh>
+            <SortableTh column="drawn" sort={sort} onSort={toggleSort}>
+              E
+            </SortableTh>
+            <SortableTh column="lost" sort={sort} onSort={toggleSort}>
+              P
+            </SortableTh>
+            <SortableTh column="gf" sort={sort} onSort={toggleSort}>
+              GF
+            </SortableTh>
+            <SortableTh column="ga" sort={sort} onSort={toggleSort}>
+              GC
+            </SortableTh>
+            <SortableTh column="gd" sort={sort} onSort={toggleSort}>
+              DG
+            </SortableTh>
+            <SortableTh column="points" sort={sort} onSort={toggleSort}>
+              Pts
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {standings.map((row) => {
+          {sortedStandings.map((row) => {
             const groups = opponentGroups(row.team.id, matchesByTeam);
             return (
               <tr key={row.team.id} className={zoneClass(row.position)}>

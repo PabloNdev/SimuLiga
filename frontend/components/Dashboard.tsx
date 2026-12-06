@@ -17,7 +17,12 @@ import {
   LALIGA_SYNC_API_LIMIT,
   type SimulationProgress,
 } from "@/lib/sim-config";
-import type { Mode, ProjectionPayload, SeasonPayload } from "@/lib/types";
+import type {
+  EloSource,
+  Mode,
+  ProjectionPayload,
+  SeasonPayload,
+} from "@/lib/types";
 import { formatProbability, formatUpdatedAt } from "@/lib/format";
 import { FavoriteCard } from "@/components/FavoriteCard";
 import { Fixtures } from "@/components/Fixtures";
@@ -51,6 +56,7 @@ export function Dashboard({
   );
   const [metric, setMetric] = useState<Metric>("champion");
   const [startMatchday, setStartMatchday] = useState<number | null>(null);
+  const [eloSource, setEloSource] = useState<EloSource>("2020");
   const [selectedTeam, setSelectedTeam] = useState<string | null>(
     initialProjection?.teams[0]?.team.id ?? null,
   );
@@ -127,6 +133,7 @@ export function Dashboard({
               sims,
               seed: 42,
               start_matchday: effectiveStart,
+              elo_source: eloSource,
             },
             controller.signal,
           );
@@ -201,6 +208,8 @@ export function Dashboard({
                   }
                 }
               : undefined,
+            42,
+            eloSource,
           );
           if (controller.signal.aborted) return;
           setProjection(projectionPayload);
@@ -243,12 +252,18 @@ export function Dashboard({
       clearActiveRun();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sims, startMatchday, reloadKey]);
+  }, [sims, startMatchday, eloSource, reloadKey]);
 
   function changeStart(nextStart: number | null) {
     if (nextStart === startMatchday) return;
     beginRunState(sims);
     setStartMatchday(nextStart);
+  }
+
+  function changeEloSource(nextSource: EloSource) {
+    if (nextSource === eloSource) return;
+    beginRunState(sims);
+    setEloSource(nextSource);
   }
 
   function changeSims(nextSims: number) {
@@ -344,6 +359,11 @@ export function Dashboard({
           <span className="chip chip-accent">
             <strong>{simulations}</strong> temporadas
           </span>
+          {eloSource === "1950" ? (
+            <span className="chip chip-accent">
+              ELO <strong>histórico (1950)</strong>
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -418,6 +438,26 @@ export function Dashboard({
           onChange={changeSims}
         />
 
+        <span className="controls-label">Base ELO</span>
+        <div className="segmented" role="group" aria-label="Base del cálculo ELO">
+          <button
+            type="button"
+            aria-pressed={eloSource === "2020"}
+            onClick={() => changeEloSource("2020")}
+            title="ELO calculado desde la temporada 2020/21"
+          >
+            Desde 2020
+          </button>
+          <button
+            type="button"
+            aria-pressed={eloSource === "1950"}
+            onClick={() => changeEloSource("1950")}
+            title="ELO actual del cálculo histórico acumulado desde 1950/51"
+          >
+            Histórico 1950
+          </button>
+        </div>
+
         <span className="controls-label">Métrica</span>
         <div className="segmented" role="group" aria-label="Métrica de la tabla">
           <button
@@ -444,17 +484,20 @@ export function Dashboard({
         </div>
 
         <span className="controls-spacer" />
-        <Link href="/escenario" className="btn btn-primary">
+        <Link
+          href={eloSource === "1950" ? "/escenario?elo_source=1950" : "/escenario"}
+          className="btn btn-primary"
+        >
           Abrir laboratorio
         </Link>
       </div>
 
       <p className="controls-hint">
         {startMatchday === null
-          ? `Se conservan todos los resultados reales jugados hasta hoy (${season.played_matches} partidos); el resto se simula con el Elo actual.`
+          ? `Se conservan todos los resultados reales jugados hasta hoy (${season.played_matches} partidos); el resto se simula con el Elo actual${eloSource === "1950" ? " del cálculo histórico (desde 1950/51)" : " (desde 2020/21)"}.`
           : startMatchday === 1
-            ? "Proyección desde cero: no se usa ningún resultado real; todos los partidos se simulan con el Elo inicial."
-            : `Se conservan los resultados reales anteriores a la jornada ${startMatchday}; desde ahí se simula con el Elo de ese momento.`}
+            ? `Proyección desde cero: no se usa ningún resultado real; todos los partidos se simulan con el Elo inicial${eloSource === "1950" ? " del histórico (desde 1950/51)" : " (desde 2020/21)"}.`
+            : `Se conservan los resultados reales anteriores a la jornada ${startMatchday}; desde ahí se simula con el Elo de ese momento${eloSource === "1950" ? " (histórico desde 1950/51)" : " (desde 2020/21)"}.`}
         {" "}Puedes cambiar el tamaño de la simulación o introducir uno propio;{" "}
         {DEFAULT_SIMS.toLocaleString("es-ES")} temporadas es el valor recomendado
         para móviles.

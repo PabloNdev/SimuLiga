@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getElo } from "@/lib/api";
 import type { EloPayload } from "@/lib/types";
 import { deltaTone, formatElo, formatSignedPoints, formatUpdatedAt } from "@/lib/format";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { EloHistoryPanel, EloVerificationPanel } from "@/components/EloHistory";
 import { EloTimelineChart } from "@/components/EloTimelineChart";
 import { ErrorState, SkeletonPanel } from "@/components/States";
 import { InfoTip } from "@/components/InfoTip";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 export function EloSheet() {
@@ -17,6 +19,30 @@ export function EloSheet() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  type EloSortKey = "position" | "team" | "scale" | "elo" | "start_elo" | "delta" | "played";
+  const { sort, toggleSort } = useTableSort<EloSortKey>(null, "asc");
+
+  const sortedTeams = useMemo(
+    () =>
+      sortRowsBy(data?.teams ?? [], sort, (team, key) => {
+        switch (key) {
+          case "position":
+            return team.position;
+          case "team":
+            return team.name;
+          case "scale":
+          case "elo":
+            return team.elo;
+          case "start_elo":
+            return team.start_elo;
+          case "delta":
+            return team.delta;
+          case "played":
+            return team.played;
+        }
+      }),
+    [data?.teams, sort],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -160,37 +186,53 @@ export function EloSheet() {
             <table className="league-table">
               <thead>
                 <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Equipo</th>
-                  <th scope="col" className="optional">
+                  <SortableTh column="position" sort={sort} onSort={toggleSort} initialDirection="asc">
+                    #
+                  </SortableTh>
+                  <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+                    Equipo
+                  </SortableTh>
+                  <SortableTh column="scale" sort={sort} onSort={toggleSort} className="optional">
                     Escala
-                  </th>
-                  <th scope="col">
-                    <span className="tooltip-wrap">
-                      ELO <InfoTip text="Rating vigente: el que usan los modelos para calcular probabilidades." />
-                    </span>
-                  </th>
-                  <th scope="col" className="optional">
-                    <span className="tooltip-wrap">
-                      Inicial{" "}
-                      <InfoTip text="Rating al empezar la temporada cargada, antes de sus partidos." />
-                    </span>
-                  </th>
-                  <th scope="col">
-                    <span className="tooltip-wrap">
-                      Δ{" "}
-                      <InfoTip text="Diferencia entre el ELO actual y el inicial de la temporada." />
-                    </span>
-                  </th>
-                  <th scope="col" className="optional">
-                    <span className="tooltip-wrap">
-                      PJ <InfoTip text="Partidos de esta temporada ya contabilizados en el rating." />
-                    </span>
-                  </th>
+                  </SortableTh>
+                  <SortableTh
+                    column="elo"
+                    sort={sort}
+                    onSort={toggleSort}
+                    suffix={<InfoTip text="Rating vigente: el que usan los modelos para calcular probabilidades." />}
+                  >
+                    ELO
+                  </SortableTh>
+                  <SortableTh
+                    column="start_elo"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="optional"
+                    suffix={<InfoTip text="Rating al empezar la temporada cargada, antes de sus partidos." />}
+                  >
+                    Inicial
+                  </SortableTh>
+                  <SortableTh
+                    column="delta"
+                    sort={sort}
+                    onSort={toggleSort}
+                    suffix={<InfoTip text="Diferencia entre el ELO actual y el inicial de la temporada." />}
+                  >
+                    Δ
+                  </SortableTh>
+                  <SortableTh
+                    column="played"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="optional"
+                    suffix={<InfoTip text="Partidos de esta temporada ya contabilizados en el rating." />}
+                  >
+                    PJ
+                  </SortableTh>
                 </tr>
               </thead>
               <tbody>
-                {data.teams.map((team) => {
+                {sortedTeams.map((team) => {
                   const relative = 0.12 + 0.88 * ((team.elo - lowest) / span);
                   return (
                     <tr

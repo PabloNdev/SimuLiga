@@ -66,3 +66,15 @@ test("modelParamDefaults mirrors the calibrated season model", () => {
     nu: 0.8177,
   });
 });
+
+test("parseScenario and buildScenarioParams handle elo_source=1950", () => {
+  assert.equal(DEFAULT_SCENARIO.eloSource, "2020");
+  assert.equal(buildScenarioParams(DEFAULT_SCENARIO).has("elo_source"), false);
+
+  const parsed = parseScenario(new URLSearchParams("elo_source=1950&start=12"));
+  assert.equal(parsed.eloSource, "1950");
+  assert.equal(buildScenarioParams(parsed).get("elo_source"), "1950");
+
+  const fallback = parseScenario(new URLSearchParams("elo_source=invalid"));
+  assert.equal(fallback.eloSource, "2020");
+});

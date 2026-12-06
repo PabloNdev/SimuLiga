@@ -7,11 +7,15 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+EloSource = Literal["2020", "1950"]
+
+
 class ScenarioRequest(BaseModel):
     mode: Literal["score", "1x2"] = "score"
     sims: int = Field(default=10_000, ge=1, le=1_000_000)
     start_matchday: int | None = Field(default=None, ge=1, le=38)
     seed: int | None = 42
+    elo_source: EloSource = "2020"
     elo_delta: dict[str, float] = Field(default_factory=dict)
     forced_results: dict[str, Literal["H", "D", "A"]] = Field(default_factory=dict)
     forced_scores: dict[str, list[int]] = Field(default_factory=dict)

@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
 import type { EloHistory, EloTeam, EloVerification } from "@/lib/types";
 import { deltaTone, formatElo, formatSignedPoints } from "@/lib/format";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { InfoTip } from "@/components/InfoTip";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 const CHART_WIDTH = 240;
@@ -176,6 +179,38 @@ export function EloVerificationPanel({
   verification: EloVerification;
   season: string;
 }) {
+  const { sort, toggleSort } = useTableSort<
+    "team" | "base" | "start_elo" | "delta" | "status"
+  >("delta", "desc");
+
+  const rows = useMemo(() => {
+    const baseMap = verification.baseline ?? {};
+    const playedMap = verification.played_previous_season ?? {};
+    const items = teams.map((team) => {
+      const base = baseMap[team.id] ?? null;
+      return {
+        team,
+        base,
+        delta: base == null ? null : team.start_elo - base,
+        played: playedMap[team.id] ?? false,
+      };
+    });
+    return sortRowsBy(items, sort, (row, key) => {
+      switch (key) {
+        case "team":
+          return row.team.name;
+        case "base":
+          return row.base;
+        case "start_elo":
+          return row.team.start_elo;
+        case "delta":
+          return row.delta;
+        case "status":
+          return row.played ? 1 : 0;
+      }
+    });
+  }, [teams, verification.baseline, verification.played_previous_season, sort]);
+
   if (!verification.available) {
     return (
       <section className="panel method-card">
@@ -188,25 +223,11 @@ export function EloVerificationPanel({
     );
   }
 
-  const baseline = verification.baseline ?? {};
-  const played = verification.played_previous_season ?? {};
   const total = verification.matches_total ?? 0;
   const applied = verification.matches_applied ?? 0;
   const missing = verification.matches_missing ?? 0;
   const unresolved = verification.matches_unresolved ?? 0;
   const complete = total > 0 && applied === total && missing === 0 && unresolved === 0;
-
-  const rows = teams
-    .map((team) => {
-      const base = baseline[team.id] ?? null;
-      return {
-        team,
-        base,
-        delta: base == null ? null : team.start_elo - base,
-        played: played[team.id] ?? false,
-      };
-    })
-    .sort((a, b) => (b.delta ?? Number.NEGATIVE_INFINITY) - (a.delta ?? Number.NEGATIVE_INFINITY));
 
   return (
     <section className="panel">
@@ -255,26 +276,36 @@ export function EloVerificationPanel({
           <table className="league-table">
             <thead>
               <tr>
-                <th scope="col">Equipo</th>
-                <th scope="col">
-                  <span className="tooltip-wrap">
-                    Final 2024/25{" "}
-                    <InfoTip text="Rating al terminar la temporada anterior, antes de aplicar 2025/26." />
-                  </span>
-                </th>
-                <th scope="col">
-                  <span className="tooltip-wrap">
-                    Inicio {season}{" "}
-                    <InfoTip text="Rating al arrancar la temporada actual, después de aplicar 2025/26." />
-                  </span>
-                </th>
-                <th scope="col">
-                  <span className="tooltip-wrap">
-                    Δ 2025/26{" "}
-                    <InfoTip text="Diferencia entre el inicio actual y el final de 2024/25. Mide el efecto de la temporada 2025/26." />
-                  </span>
-                </th>
-                <th scope="col">2025/26</th>
+                <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+                  Equipo
+                </SortableTh>
+                <SortableTh
+                  column="base"
+                  sort={sort}
+                  onSort={toggleSort}
+                  suffix={<InfoTip text="Rating al terminar la temporada anterior, antes de aplicar 2025/26." />}
+                >
+                  Final 2024/25
+                </SortableTh>
+                <SortableTh
+                  column="start_elo"
+                  sort={sort}
+                  onSort={toggleSort}
+                  suffix={<InfoTip text="Rating al arrancar la temporada actual, después de aplicar 2025/26." />}
+                >
+                  Inicio {season}
+                </SortableTh>
+                <SortableTh
+                  column="delta"
+                  sort={sort}
+                  onSort={toggleSort}
+                  suffix={<InfoTip text="Diferencia entre el inicio actual y el final de 2024/25. Mide el efecto de la temporada 2025/26." />}
+                >
+                  Δ 2025/26
+                </SortableTh>
+                <SortableTh column="status" sort={sort} onSort={toggleSort}>
+                  2025/26
+                </SortableTh>
               </tr>
             </thead>
             <tbody>

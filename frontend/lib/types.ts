@@ -1,5 +1,6 @@
 export type Mode = "score" | "1x2";
 export type Outcome = "H" | "D" | "A";
+export type EloSource = "2020" | "1950";
 
 export interface Team {
   id: string;
@@ -358,6 +359,7 @@ export interface ScenarioRequest {
   sims: number;
   start_matchday?: number | null;
   seed?: number | null;
+  elo_source?: EloSource;
   elo_delta?: Record<string, number>;
   forced_results?: Record<string, Outcome>;
   forced_scores?: Record<string, [number, number]>;

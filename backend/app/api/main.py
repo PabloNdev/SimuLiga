@@ -13,7 +13,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.schemas import FullProjectionRequest, ScenarioRequest
+from app.api.schemas import EloSource, FullProjectionRequest, ScenarioRequest
 from app.api.serializers import (
     TIEBREAK_RULES,
     current_matchday,
@@ -26,7 +26,10 @@ from app.api.serializers import (
 )
 from app.champions.api.routes import router as champions_router
 from app.config import get_settings
-from app.data.historical_elo import build_for_snapshot as build_historical_elo
+from app.data.historical_elo import (
+    build_for_snapshot as build_historical_elo,
+    ratings_for_snapshot as historical_ratings_for_snapshot,
+)
 from app.data.league import LeagueSnapshot, get_snapshot
 from app.domain.davidson import DavidsonParams
 from app.domain.models import Outcome
@@ -66,7 +69,28 @@ def _calibration() -> dict | None:
         return None
 
 
-def _teams_for_start(snapshot: LeagueSnapshot, start_matchday: int | None):
+def _teams_for_start(
+    snapshot: LeagueSnapshot,
+    start_matchday: int | None,
+    elo_source: EloSource = "2020",
+):
+    if elo_source == "1950":
+        current_ratings, elo_by_matchday = historical_ratings_for_snapshot(snapshot)
+        if start_matchday is None:
+            return [
+                team.with_elo(current_ratings.get(team.id, team.elo))
+                for team in snapshot.teams
+            ]
+        available = [
+            matchday for matchday in elo_by_matchday if matchday <= start_matchday
+        ]
+        ratings = (
+            elo_by_matchday[max(available)] if available else current_ratings
+        )
+        return [
+            team.with_elo(ratings.get(team.id, team.elo)) for team in snapshot.teams
+        ]
+
     if start_matchday is None:
         return snapshot.teams
     available = [
@@ -141,17 +165,18 @@ def projection(
     sims: int = Query(default=10_000, ge=1, le=_SYNC_SIM_LIMIT),
     seed: int = 42,
     start_matchday: int | None = Query(default=None, ge=1, le=38),
+    elo_source: EloSource = "2020",
 ) -> dict:
     snapshot = get_snapshot()
     davidson, scoreline = _default_params()
-    key = (snapshot.data_version, mode, sims, seed, start_matchday)
+    key = (snapshot.data_version, mode, sims, seed, start_matchday, elo_source)
     with _CACHE_LOCK:
         cached = _CACHE.get(key)
     if cached is not None:
         return cached
 
     request = SimulationRequest(
-        teams=_teams_for_start(snapshot, start_matchday),
+        teams=_teams_for_start(snapshot, start_matchday, elo_source),
         matches=snapshot.matches,
         mode=mode,
         n_sims=sims,
@@ -175,6 +200,7 @@ def projection_history(
     mode: Literal["score", "1x2"] = "1x2",
     sims: int = Query(default=4_000, ge=100, le=20_000),
     seed: int = 42,
+    elo_source: EloSource = "2020",
 ) -> dict:
     """Previsión de cada jornada, desde la J1 hasta la jornada actual.
 
@@ -185,7 +211,7 @@ def projection_history(
     """
     snapshot = get_snapshot()
     davidson, scoreline = _default_params()
-    key = ("history", snapshot.data_version, mode, sims, seed)
+    key = ("history", snapshot.data_version, mode, sims, seed, elo_source)
     with _CACHE_LOCK:
         cached = _CACHE.get(key)
     if cached is not None:
@@ -211,7 +237,7 @@ def projection_history(
         effective_start = None if matchday == current else matchday
         result = simulate_season(
             SimulationRequest(
-                teams=_teams_for_start(snapshot, effective_start),
+                teams=_teams_for_start(snapshot, effective_start, elo_source),
                 matches=snapshot.matches,
                 mode=mode,
                 n_sims=sims,
@@ -405,7 +431,7 @@ def _run_scenario(
     _validate_scenario(snapshot, payload)
     davidson, scoreline = _parameters(payload)
     request = SimulationRequest(
-        teams=_teams_for_start(snapshot, payload.start_matchday),
+        teams=_teams_for_start(snapshot, payload.start_matchday, payload.elo_source),
         matches=snapshot.matches,
         mode=payload.mode,
         n_sims=payload.sims,

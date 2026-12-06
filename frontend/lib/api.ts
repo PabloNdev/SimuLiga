@@ -1,5 +1,6 @@
 import {
   buildEloByMatchday,
+  buildHistoricalEloContext,
   matchItemsToEngineInput,
   modelParamsFromSeason,
   type LaLigaMatchInput,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/sim-config";
 import type {
   EloPayload,
+  EloSource,
   HistoricalEloPayload,
   JobCreated,
   JobPayload,
@@ -21,6 +23,7 @@ import type {
   ProjectionPayload,
   ScenarioRequest,
   SeasonPayload,
+  Team,
   ValidationPayload,
 } from "@/lib/types";
 
@@ -73,6 +76,8 @@ interface LaLigaBrowserContext {
   season: SeasonPayload;
   matches: LaLigaMatchInput[];
   eloByMatchday: Record<number, Record<string, number>>;
+  historicalTeams: Team[];
+  historicalEloByMatchday: Record<number, Record<string, number>>;
 }
 
 let laligaContextPromise: Promise<LaLigaBrowserContext> | null = null;
@@ -87,11 +92,23 @@ function getLaLigaBrowserContext(
       staticPayload<SeasonPayload>("season.json"),
       staticPayload<MatchesPayload>("matches-1x2.json"),
       staticPayload<EloPayload>("elo.json").catch(() => null),
+      staticPayload<HistoricalEloPayload>("historical-elo.json").catch(() => null),
     ])
-      .then(([season, matchesPayload, eloPayload]) => {
+      .then(([season, matchesPayload, eloPayload, historicalEloPayload]) => {
         const matches = matchItemsToEngineInput(matchesPayload.matches);
         const eloByMatchday = buildEloByMatchday(season, matches, eloPayload);
-        return { season, matches, eloByMatchday };
+        const historical = buildHistoricalEloContext(
+          season,
+          matches,
+          historicalEloPayload,
+        );
+        return {
+          season,
+          matches,
+          eloByMatchday,
+          historicalTeams: historical.teams,
+          historicalEloByMatchday: historical.eloByMatchday,
+        };
       })
       .catch((error) => {
         laligaContextPromise = null;
@@ -182,6 +199,7 @@ export async function getProjection(
   signal?: AbortSignal,
   onProgress?: (progress: SimulationProgress) => void,
   seed = 42,
+  eloSource: EloSource = "2020",
 ): Promise<ProjectionPayload> {
   if (STATIC_DATA) {
     const safeSims = clampSimSize(sims, LALIGA_MAX_SIMS);
@@ -190,7 +208,7 @@ export async function getProjection(
       startMatchday != null && startMatchday !== context.season.current_matchday
         ? startMatchday
         : null;
-    const cacheKey = `${context.season.data_version}|${mode}|${safeSims}|${effectiveStart ?? "live"}|${seed}`;
+    const cacheKey = `${context.season.data_version}|${mode}|${safeSims}|${effectiveStart ?? "live"}|${seed}|${eloSource}`;
     const cached = projectionCache.get(cacheKey);
     if (cached) {
       onProgress?.({
@@ -203,9 +221,10 @@ export async function getProjection(
     }
 
     const { davidson, scoreline } = modelParamsFromSeason(context.season.model);
+    const useHistorical = eloSource === "1950";
     const payload = await runLaLigaInBrowser(
       {
-        teams: context.season.teams,
+        teams: useHistorical ? context.historicalTeams : context.season.teams,
         matches: context.matches,
         mode,
         nSims: safeSims,
@@ -213,7 +232,9 @@ export async function getProjection(
         davidson,
         scoreline,
         startMatchday: effectiveStart,
-        eloByMatchday: context.eloByMatchday,
+        eloByMatchday: useHistorical
+          ? context.historicalEloByMatchday
+          : context.eloByMatchday,
         dataVersion: context.season.data_version,
         source: context.season.source,
       },
@@ -225,8 +246,9 @@ export async function getProjection(
 
   const start =
     startMatchday != null ? `&start_matchday=${startMatchday}` : "";
+  const sourceParam = eloSource !== "2020" ? `&elo_source=${eloSource}` : "";
   return request<ProjectionPayload>(
-    `/api/projection?mode=${mode}&sims=${sims}&seed=${seed}${start}`,
+    `/api/projection?mode=${mode}&sims=${sims}&seed=${seed}${start}${sourceParam}`,
     undefined,
     signal,
   );
@@ -264,9 +286,10 @@ export async function postScenario(
         rho: payload.rho,
       },
     );
+    const useHistorical = payload.elo_source === "1950";
     return runLaLigaInBrowser(
       {
-        teams: context.season.teams,
+        teams: useHistorical ? context.historicalTeams : context.season.teams,
         matches: context.matches,
         mode: payload.mode,
         nSims: safeSims,
@@ -281,7 +304,9 @@ export async function postScenario(
           payload.start_matchday !== context.season.current_matchday
             ? payload.start_matchday
             : null,
-        eloByMatchday: context.eloByMatchday,
+        eloByMatchday: useHistorical
+          ? context.historicalEloByMatchday
+          : context.eloByMatchday,
         dataVersion: context.season.data_version,
         source: context.season.source,
       },

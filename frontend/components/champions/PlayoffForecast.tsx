@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { STATIC_DATA } from "@/lib/api";
 import { getChampionsProjection } from "@/lib/champions-api";
@@ -14,12 +14,14 @@ import {
 import type { ChampionsProjectionPayload } from "@/lib/champions-types";
 import type { Mode } from "@/lib/types";
 import { formatProbability } from "@/lib/format";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { ErrorState, LoadingState } from "@/components/States";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
 import {
   SimSizeControl,
   SimulationProgressNotice,
 } from "@/components/SimSizeControl";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 import { TeamCrest } from "@/components/TeamCrest";
 import { PlayoffBracket } from "@/components/champions/PlayoffBracket";
@@ -35,6 +37,13 @@ export function PlayoffForecast() {
   const [jobProgress, setJobProgress] = useState<SimulationProgress | null>(
     null,
   );
+  type PlayoffSortKey =
+    | "team"
+    | "playoff"
+    | "playoff_win"
+    | "round_of_16"
+    | "opponent";
+  const { sort, toggleSort } = useTableSort<PlayoffSortKey>(null, "desc");
   const [error, setError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -223,15 +232,42 @@ export function PlayoffForecast() {
               <table className="league-table champions-table">
                 <thead>
                   <tr>
-                    <th scope="col">Equipo</th>
-                    <th scope="col">Jugar playoff</th>
-                    <th scope="col">Ganar playoff</th>
-                    <th scope="col">Octavos</th>
-                    <th scope="col">Rival más probable</th>
+                    <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+                      Equipo
+                    </SortableTh>
+                    <SortableTh column="playoff" sort={sort} onSort={toggleSort}>
+                      Jugar playoff
+                    </SortableTh>
+                    <SortableTh column="playoff_win" sort={sort} onSort={toggleSort}>
+                      Ganar playoff
+                    </SortableTh>
+                    <SortableTh column="round_of_16" sort={sort} onSort={toggleSort}>
+                      Octavos
+                    </SortableTh>
+                    <SortableTh column="opponent" sort={sort} onSort={toggleSort}>
+                      Rival más probable
+                    </SortableTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {playoffTeams.map((item) => {
+                  {sortRowsBy(playoffTeams, sort, (item, key) => {
+                    switch (key) {
+                      case "team":
+                        return item.team.name;
+                      case "playoff":
+                        return item.playoff_probability;
+                      case "playoff_win":
+                        return item.playoff_win_probability;
+                      case "round_of_16":
+                        return item.round_of_16_probability;
+                      case "opponent": {
+                        const top = Object.entries(item.opponent_probabilities).sort(
+                          (a, b) => b[1] - a[1],
+                        )[0];
+                        return top ? top[1] : null;
+                      }
+                    }
+                  }).map((item) => {
                     const [opponentId, probability] =
                       Object.entries(item.opponent_probabilities)
                         .sort((a, b) => b[1] - a[1])

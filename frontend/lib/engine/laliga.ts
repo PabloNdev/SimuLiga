@@ -1,5 +1,6 @@
 import type {
   EloPayload,
+  HistoricalEloPayload,
   MatchItem,
   MatchPrediction,
   Mode,
@@ -189,6 +190,98 @@ export function buildEloByMatchday(
   }
 
   return byMatchday;
+}
+
+/**
+ * Reconstruct current teams and per-matchday Elo ratings from the historical
+ * 1950/51 Elo payload, matching backend/app/data/historical_elo.py.
+ */
+export function buildHistoricalEloContext(
+  season: SeasonPayload,
+  matches: LaLigaMatchInput[],
+  historicalElo?: HistoricalEloPayload | null,
+): { teams: Team[]; eloByMatchday: Record<number, Record<string, number>> } {
+  if (!historicalElo) {
+    return {
+      teams: season.teams,
+      eloByMatchday: buildEloByMatchday(season, matches, null),
+    };
+  }
+
+  const historicalCurrent = new Map(
+    historicalElo.teams.map((team) => [team.id, team.elo]),
+  );
+
+  const seasonStart = new Map<string, number>();
+  if (
+    historicalElo.coverage?.current_season != null &&
+    historicalElo.seasons.length > 0
+  ) {
+    const lastSeason = historicalElo.seasons[historicalElo.seasons.length - 1];
+    for (const entry of lastSeason.teams) {
+      seasonStart.set(entry.team_id, entry.start_elo);
+    }
+  }
+
+  const ratings: Record<string, number> = {};
+  for (const team of season.teams) {
+    ratings[team.id] =
+      seasonStart.get(team.id) ?? historicalCurrent.get(team.id) ?? 1500.0;
+  }
+
+  const k = historicalElo.params?.k ?? 20.0;
+  const homeAdvantage = historicalElo.params?.home_advantage ?? 60.0;
+  const eloScale = historicalElo.params?.elo_scale ?? 400.0;
+
+  const eloByMatchday: Record<number, Record<string, number>> = {
+    1: Object.fromEntries(
+      Object.entries(ratings).map(([id, val]) => [id, roundTo(val, 2)]),
+    ),
+  };
+
+  const matchdays = Array.from(new Set(matches.map((m) => m.matchday))).sort(
+    (a, b) => a - b,
+  );
+
+  for (const md of matchdays) {
+    const playedGroup = matches.filter(
+      (m) =>
+        m.matchday === md &&
+        m.played &&
+        m.homeGoals !== null &&
+        m.awayGoals !== null,
+    );
+    if (playedGroup.length === 0) continue;
+    for (const m of playedGroup) {
+      const homeRating = ratings[m.homeId];
+      const awayRating = ratings[m.awayId];
+      if (homeRating === undefined || awayRating === undefined) continue;
+      const [nextHome, nextAway] = updateEloRatings(
+        homeRating,
+        awayRating,
+        m.homeGoals!,
+        m.awayGoals!,
+        k,
+        homeAdvantage,
+        eloScale,
+      );
+      ratings[m.homeId] = nextHome;
+      ratings[m.awayId] = nextAway;
+    }
+    eloByMatchday[md + 1] = Object.fromEntries(
+      Object.entries(ratings).map(([id, val]) => [id, roundTo(val, 2)]),
+    );
+  }
+
+  const teams = season.teams.map((team) => ({
+    ...team,
+    elo: roundTo(
+      historicalCurrent.get(team.id) ?? ratings[team.id] ?? 1500.0,
+      2,
+    ),
+  }));
+
+  return { teams, eloByMatchday };
 }
 
 export function resolveTeamsForStart(

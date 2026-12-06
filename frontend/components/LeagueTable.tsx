@@ -1,11 +1,14 @@
 "use client";
 
+import { useMemo } from "react";
 import type { Standing, TeamProjection } from "@/lib/types";
 import type { SeasonPayload } from "@/lib/types";
 import { formatProbability } from "@/lib/format";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { InfoTip } from "@/components/InfoTip";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
 import { RangeBar } from "@/components/RangeBar";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 export type Metric = "champion" | "top4" | "relegation";
@@ -54,53 +57,118 @@ export function LeagueTable({
   baseStandings?: Standing[];
   baseLabel?: string;
 }) {
-  const standings = new Map(
-    (baseStandings ?? season.standings).map((row) => [row.team.id, row]),
+  const standings = useMemo(
+    () =>
+      new Map(
+        (baseStandings ?? season.standings).map((row) => [row.team.id, row]),
+      ),
+    [baseStandings, season.standings],
   );
   const config = METRICS[metric];
+  type LeagueSortKey =
+    | "position"
+    | "expected_position"
+    | "team"
+    | "points"
+    | "played"
+    | "gd"
+    | "metric"
+    | "expected_points"
+    | "range";
+  const { sort, toggleSort } = useTableSort<LeagueSortKey>(null, "asc");
+
+  const sortedProjection = useMemo(
+    () =>
+      sortRowsBy(projection, sort, (row, key) => {
+        const standing = standings.get(row.team.id);
+        switch (key) {
+          case "position":
+            return standing?.position ?? null;
+          case "expected_position":
+            return row.expected_position;
+          case "team":
+            return row.team.name;
+          case "points":
+            return standing?.points ?? null;
+          case "played":
+            return standing?.played ?? null;
+          case "gd":
+            return standing?.goal_difference ?? null;
+          case "metric":
+            return metricValue(row, metric);
+          case "expected_points":
+            return row.expected_points;
+          case "range":
+            return row.p90_points - row.p10_points;
+        }
+      }),
+    [projection, sort, standings, metric],
+  );
 
   return (
     <div className="table-wrap">
       <table className="league-table">
         <thead>
           <tr>
-            <th scope="col">{baseLabel}</th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Proy. <InfoTip text="Posición media esperada al final de la temporada." />
-              </span>
-            </th>
-            <th scope="col">Equipo</th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Pts <InfoTip text="Puntos reales ya conseguidos en los partidos jugados." />
-              </span>
-            </th>
-            <th scope="col" className="optional">
+            <SortableTh column="position" sort={sort} onSort={toggleSort} initialDirection="asc">
+              {baseLabel}
+            </SortableTh>
+            <SortableTh
+              column="expected_position"
+              sort={sort}
+              onSort={toggleSort}
+              initialDirection="asc"
+              suffix={<InfoTip text="Posición media esperada al final de la temporada." />}
+            >
+              Proy.
+            </SortableTh>
+            <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+              Equipo
+            </SortableTh>
+            <SortableTh
+              column="points"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Puntos reales ya conseguidos en los partidos jugados." />}
+            >
+              Pts
+            </SortableTh>
+            <SortableTh column="played" sort={sort} onSort={toggleSort} className="optional">
               PJ
-            </th>
-            <th scope="col" className="optional">
+            </SortableTh>
+            <SortableTh column="gd" sort={sort} onSort={toggleSort} className="optional">
               DG
-            </th>
-            <th scope="col" className="prob-cell">
-              <span className="tooltip-wrap">
-                {config.label} <InfoTip text={config.help} />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Pts esp. <InfoTip text="Media de puntos al final de la temporada en todas las simulaciones." />
-              </span>
-            </th>
-            <th scope="col" className="range-cell">
-              <span className="tooltip-wrap">
-                Rango <InfoTip text="P10–P90: el 80% central de las temporadas simuladas cae dentro de este rango de puntos." />
-              </span>
-            </th>
+            </SortableTh>
+            <SortableTh
+              column="metric"
+              sort={sort}
+              onSort={toggleSort}
+              className="prob-cell"
+              suffix={<InfoTip text={config.help} />}
+            >
+              {config.label}
+            </SortableTh>
+            <SortableTh
+              column="expected_points"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Media de puntos al final de la temporada en todas las simulaciones." />}
+            >
+              Pts esp.
+            </SortableTh>
+            <SortableTh
+              column="range"
+              sort={sort}
+              onSort={toggleSort}
+              className="range-cell"
+              suffix={<InfoTip text="P10–P90: el 80% central de las temporadas simuladas cae dentro de este rango de puntos." />}
+            >
+              Rango
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {projection.map((row) => {
+          {sortedProjection.map((row) => {
             const standing = standings.get(row.team.id);
             const value = metricValue(row, metric);
             const projectedEurope = row.expected_position <= 4;

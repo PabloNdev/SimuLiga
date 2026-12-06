@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getHistoricalElo } from "@/lib/api";
 import type {
   HistoricalEloPayload,
@@ -14,12 +14,23 @@ import {
   formatElo,
   formatSignedPoints,
 } from "@/lib/format";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { HistoricalEloChart } from "@/components/HistoricalEloChart";
 import { ErrorState, SkeletonPanel } from "@/components/States";
 import { InfoTip } from "@/components/InfoTip";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 type SortKey = "elo" | "peak" | "titles" | "seasons";
+type RankingSortKey =
+  | "position"
+  | "team"
+  | "elo"
+  | "peak"
+  | "titles"
+  | "seasons"
+  | "last_season"
+  | "delta";
 
 const SORTS: { key: SortKey; label: string }[] = [
   { key: "elo", label: "ELO" },
@@ -94,44 +105,89 @@ function SeasonTable({
   season: HistoricalSeason;
   teamsById: Map<string, HistoricalTeam>;
 }) {
+  type SeasonSortKey =
+    | "position"
+    | "team"
+    | "points"
+    | "played"
+    | "start_elo"
+    | "end_elo"
+    | "delta";
+  const { sort, toggleSort } = useTableSort<SeasonSortKey>(null, "asc");
+
+  const sortedTeams = useMemo(
+    () =>
+      sortRowsBy(season.teams, sort, (row, key) => {
+        switch (key) {
+          case "position":
+            return row.position;
+          case "team":
+            return teamsById.get(row.team_id)?.name ?? row.team_id;
+          case "points":
+            return row.points;
+          case "played":
+            return row.played;
+          case "start_elo":
+            return row.start_elo;
+          case "end_elo":
+            return row.end_elo;
+          case "delta":
+            return row.delta;
+        }
+      }),
+    [season.teams, sort, teamsById],
+  );
+
   return (
     <div className="table-wrap">
       <table className="league-table historical-season-table">
         <thead>
           <tr>
-            <th scope="col">#</th>
-            <th scope="col">Equipo</th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Pts{" "}
-                <InfoTip text="Puntos con el baremo de la época: dos por victoria hasta 1994/95 y tres desde 1995/96." />
-              </span>
-            </th>
-            <th scope="col" className="optional">
+            <SortableTh column="position" sort={sort} onSort={toggleSort} initialDirection="asc">
+              #
+            </SortableTh>
+            <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+              Equipo
+            </SortableTh>
+            <SortableTh
+              column="points"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Puntos con el baremo de la época: dos por victoria hasta 1994/95 y tres desde 1995/96." />}
+            >
+              Pts
+            </SortableTh>
+            <SortableTh column="played" sort={sort} onSort={toggleSort} className="optional">
               PJ
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                ELO inicio{" "}
-                <InfoTip text="Rating antes del primer partido de la temporada." />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                ELO fin{" "}
-                <InfoTip text="Rating al terminar la temporada. Es el valor que arrastra el club a la siguiente." />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Δ{" "}
-                <InfoTip text="Diferencia entre el ELO final y el inicial de la temporada." />
-              </span>
-            </th>
+            </SortableTh>
+            <SortableTh
+              column="start_elo"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Rating antes del primer partido de la temporada." />}
+            >
+              ELO inicio
+            </SortableTh>
+            <SortableTh
+              column="end_elo"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Rating al terminar la temporada. Es el valor que arrastra el club a la siguiente." />}
+            >
+              ELO fin
+            </SortableTh>
+            <SortableTh
+              column="delta"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Diferencia entre el ELO final y el inicial de la temporada." />}
+            >
+              Δ
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {season.teams.map((row: HistoricalSeasonTeam) => {
+          {sortedTeams.map((row: HistoricalSeasonTeam) => {
             const team = teamsById.get(row.team_id);
             if (!team) return null;
             const isChampion = season.complete && row.position === 1;
@@ -168,7 +224,11 @@ export function HistoricalEloSheet() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
-  const [sortKey, setSortKey] = useState<SortKey>("elo");
+  const {
+    sort: rankingSort,
+    toggleSort: toggleRankingSort,
+    setSort: setRankingSort,
+  } = useTableSort<RankingSortKey>("elo", "desc");
   const [showAll, setShowAll] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState<number | null>(null);
 
@@ -233,7 +293,26 @@ export function HistoricalEloSheet() {
   }
 
   const teamsById = new Map(data.teams.map((team) => [team.id, team]));
-  const ranking = sortTeams(data.teams, sortKey);
+  const ranking = sortRowsBy(data.teams, rankingSort, (team, key) => {
+    switch (key) {
+      case "position":
+        return team.position;
+      case "team":
+        return team.name;
+      case "elo":
+        return team.elo;
+      case "peak":
+        return team.peak;
+      case "titles":
+        return team.titles;
+      case "seasons":
+        return team.seasons;
+      case "last_season":
+        return team.last_season;
+      case "delta":
+        return team.delta;
+    }
+  });
   const visibleRanking = showAll ? ranking : ranking.slice(0, 15);
   const latestSeason = data.seasons[data.seasons.length - 1];
   const season =
@@ -355,8 +434,10 @@ export function HistoricalEloSheet() {
               <button
                 key={option.key}
                 type="button"
-                aria-pressed={sortKey === option.key}
-                onClick={() => setSortKey(option.key)}
+                aria-pressed={rankingSort.key === option.key}
+                onClick={() =>
+                  setRankingSort({ key: option.key, direction: "desc" })
+                }
               >
                 {option.label}
               </button>
@@ -368,31 +449,45 @@ export function HistoricalEloSheet() {
             <table className="league-table historical-ranking-table">
               <thead>
                 <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Equipo</th>
-                  <th scope="col">
-                    <span className="tooltip-wrap">
-                      ELO{" "}
-                      <InfoTip text="Rating al último partido disputado por el club en Primera División." />
-                    </span>
-                  </th>
-                  <th scope="col">
-                    <span className="tooltip-wrap">
-                      Pico{" "}
-                      <InfoTip text="Mejor rating alcanzado y temporada en la que ocurrió." />
-                    </span>
-                  </th>
-                  <th scope="col">Títulos</th>
-                  <th scope="col">Temporadas</th>
-                  <th scope="col" className="optional">
+                  <SortableTh column="position" sort={rankingSort} onSort={toggleRankingSort} initialDirection="asc">
+                    #
+                  </SortableTh>
+                  <SortableTh column="team" sort={rankingSort} onSort={toggleRankingSort} initialDirection="asc">
+                    Equipo
+                  </SortableTh>
+                  <SortableTh
+                    column="elo"
+                    sort={rankingSort}
+                    onSort={toggleRankingSort}
+                    suffix={<InfoTip text="Rating al último partido disputado por el club en Primera División." />}
+                  >
+                    ELO
+                  </SortableTh>
+                  <SortableTh
+                    column="peak"
+                    sort={rankingSort}
+                    onSort={toggleRankingSort}
+                    suffix={<InfoTip text="Mejor rating alcanzado y temporada en la que ocurrió." />}
+                  >
+                    Pico
+                  </SortableTh>
+                  <SortableTh column="titles" sort={rankingSort} onSort={toggleRankingSort}>
+                    Títulos
+                  </SortableTh>
+                  <SortableTh column="seasons" sort={rankingSort} onSort={toggleRankingSort}>
+                    Temporadas
+                  </SortableTh>
+                  <SortableTh column="last_season" sort={rankingSort} onSort={toggleRankingSort} className="optional">
                     Última
-                  </th>
-                  <th scope="col">
-                    <span className="tooltip-wrap">
-                      Δ{" "}
-                      <InfoTip text="Diferencia entre el ELO final y el rating con el que entró el club en 1950/51 o en su primera temporada." />
-                    </span>
-                  </th>
+                  </SortableTh>
+                  <SortableTh
+                    column="delta"
+                    sort={rankingSort}
+                    onSort={toggleRankingSort}
+                    suffix={<InfoTip text="Diferencia entre el ELO final y el rating con el que entró el club en 1950/51 o en su primera temporada." />}
+                  >
+                    Δ
+                  </SortableTh>
                 </tr>
               </thead>
               <tbody>
@@ -429,8 +524,18 @@ export function HistoricalEloSheet() {
           </div>
           <div className="historical-table-foot">
             <span className="panel-note">
-              Ordenado por {SORTS.find((option) => option.key === sortKey)?.label}.
-              Los equipos desaparecidos conservan su último rating.
+              Ordenado por{" "}
+              {{
+                position: "posición",
+                team: "equipo",
+                elo: "ELO",
+                peak: "pico",
+                titles: "títulos",
+                seasons: "temporadas",
+                last_season: "última temporada",
+                delta: "Δ",
+              }[rankingSort.key ?? "elo"]}
+              . Los equipos desaparecidos conservan su último rating.
             </span>
             <button
               type="button"

@@ -1,15 +1,17 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import type {
   ChampionsMatchItem,
   ChampionsProjectionTeam,
 } from "@/lib/champions-types";
 import { formatProbability } from "@/lib/format";
+import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { InfoTip } from "@/components/InfoTip";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
 import { RangeBar } from "@/components/RangeBar";
+import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 import { TeamCrest } from "@/components/TeamCrest";
 
@@ -63,49 +65,113 @@ export function ProjectionTable({
   matches: ChampionsMatchItem[];
 }) {
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
-  const byId = new Map(teams.map((projection) => [projection.team.id, projection]));
+  const byId = useMemo(
+    () => new Map(teams.map((projection) => [projection.team.id, projection])),
+    [teams],
+  );
+  type ChampionsProjSortKey =
+    | "team"
+    | "expected_points"
+    | "range"
+    | "top8"
+    | "playoff"
+    | "eliminated"
+    | "round_of_16"
+    | "opponent";
+  const { sort, toggleSort } = useTableSort<ChampionsProjSortKey>(null, "desc");
+
+  const sortedTeams = useMemo(
+    () =>
+      sortRowsBy(teams, sort, (projection, key) => {
+        switch (key) {
+          case "team":
+            return projection.team.name;
+          case "expected_points":
+            return projection.expected_points;
+          case "range":
+            return projection.p90_points - projection.p10_points;
+          case "top8":
+            return projection.top8_probability;
+          case "playoff":
+            return projection.playoff_probability;
+          case "eliminated":
+            return projection.eliminated_probability;
+          case "round_of_16":
+            return projection.round_of_16_probability;
+          case "opponent": {
+            const top = Object.entries(projection.opponent_probabilities).sort(
+              (a, b) => b[1] - a[1],
+            )[0];
+            return top ? top[1] : null;
+          }
+        }
+      }),
+    [teams, sort],
+  );
 
   return (
     <div className="table-wrap">
       <table className="league-table champions-table champions-projection-table">
         <thead>
           <tr>
-            <th scope="col">Equipo</th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Pts esp. <InfoTip text="Puntos esperados en la fase de liga." />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Rango <InfoTip text="Percentiles 10-90 de puntos simulados." />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Top 8 <InfoTip text="Probabilidad de acabar entre los 8 primeros y pasar directamente a octavos." />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Playoff <InfoTip text="Probabilidad de acabar entre los puestos 9 y 24." />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Eliminado <InfoTip text="Probabilidad de acabar entre los puestos 25 y 36." />
-              </span>
-            </th>
-            <th scope="col">
-              <span className="tooltip-wrap">
-                Octavos <InfoTip text="Top 8 más probabilidad de ganar el playoff." />
-              </span>
-            </th>
-            <th scope="col">Rival probable</th>
+            <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
+              Equipo
+            </SortableTh>
+            <SortableTh
+              column="expected_points"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Puntos esperados en la fase de liga." />}
+            >
+              Pts esp.
+            </SortableTh>
+            <SortableTh
+              column="range"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Percentiles 10-90 de puntos simulados." />}
+            >
+              Rango
+            </SortableTh>
+            <SortableTh
+              column="top8"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Probabilidad de acabar entre los 8 primeros y pasar directamente a octavos." />}
+            >
+              Top 8
+            </SortableTh>
+            <SortableTh
+              column="playoff"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Probabilidad de acabar entre los puestos 9 y 24." />}
+            >
+              Playoff
+            </SortableTh>
+            <SortableTh
+              column="eliminated"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Probabilidad de acabar entre los puestos 25 y 36." />}
+            >
+              Eliminado
+            </SortableTh>
+            <SortableTh
+              column="round_of_16"
+              sort={sort}
+              onSort={toggleSort}
+              suffix={<InfoTip text="Top 8 más probabilidad de ganar el playoff." />}
+            >
+              Octavos
+            </SortableTh>
+            <SortableTh column="opponent" sort={sort} onSort={toggleSort}>
+              Rival probable
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {teams.map((projection) => {
+          {sortedTeams.map((projection) => {
             const opponents = Object.entries(projection.opponent_probabilities)
               .sort((a, b) => b[1] - a[1])
               .slice(0, 1);
