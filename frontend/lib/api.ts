@@ -187,8 +187,10 @@ export async function getProjection(
     const safeSims = clampSimSize(sims, LALIGA_MAX_SIMS);
     const context = await getLaLigaBrowserContext(signal);
     const effectiveStart =
-      startMatchday != null ? startMatchday : context.season.current_matchday;
-    const cacheKey = `${context.season.data_version}|${mode}|${safeSims}|${effectiveStart}|${seed}`;
+      startMatchday != null && startMatchday !== context.season.current_matchday
+        ? startMatchday
+        : null;
+    const cacheKey = `${context.season.data_version}|${mode}|${safeSims}|${effectiveStart ?? "live"}|${seed}`;
     const cached = projectionCache.get(cacheKey);
     if (cached) {
       onProgress?.({
@@ -275,9 +277,10 @@ export async function postScenario(
         forcedResults: payload.forced_results,
         forcedScores: payload.forced_scores,
         startMatchday:
-          payload.start_matchday !== undefined
+          payload.start_matchday != null &&
+          payload.start_matchday !== context.season.current_matchday
             ? payload.start_matchday
-            : context.season.current_matchday,
+            : null,
         eloByMatchday: context.eloByMatchday,
         dataVersion: context.season.data_version,
         source: context.season.source,

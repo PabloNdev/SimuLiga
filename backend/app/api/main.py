@@ -208,9 +208,10 @@ def projection_history(
     played_before: list[int] = []
 
     for matchday in matchdays:
+        effective_start = None if matchday == current else matchday
         result = simulate_season(
             SimulationRequest(
-                teams=_teams_for_start(snapshot, matchday),
+                teams=_teams_for_start(snapshot, effective_start),
                 matches=snapshot.matches,
                 mode=mode,
                 n_sims=sims,
@@ -218,14 +219,15 @@ def projection_history(
                 davidson=davidson,
                 scoreline=scoreline,
                 fair_play=snapshot.fair_play,
-                start_matchday=matchday,
+                start_matchday=effective_start,
             )
         )
         played_before.append(
             sum(
                 1
                 for match in snapshot.matches
-                if match.is_played and match.matchday < matchday
+                if match.is_played
+                and (effective_start is None or match.matchday < effective_start)
             )
         )
         for projection in result.teams:

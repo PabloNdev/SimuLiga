@@ -50,9 +50,7 @@ export function Dashboard({
     initialProjection?.n_sims ?? DEFAULT_SIMS,
   );
   const [metric, setMetric] = useState<Metric>("champion");
-  const [startMatchday, setStartMatchday] = useState<number | null>(
-    initialSeason?.current_matchday ?? null,
-  );
+  const [startMatchday, setStartMatchday] = useState<number | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<string | null>(
     initialProjection?.teams[0]?.team.id ?? null,
   );
@@ -117,10 +115,10 @@ export function Dashboard({
         const seasonPayload = await getSeason(controller.signal);
         if (controller.signal.aborted) return;
         setSeason(seasonPayload);
-        const effectiveStart = startMatchday ?? seasonPayload.current_matchday;
-        if (startMatchday === null) {
-          setStartMatchday(effectiveStart);
-        }
+        const effectiveStart =
+          startMatchday !== null && startMatchday !== seasonPayload.current_matchday
+            ? startMatchday
+            : null;
 
         if (isAsyncBackendJob) {
           const created = await postFullProjection(
@@ -247,7 +245,7 @@ export function Dashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sims, startMatchday, reloadKey]);
 
-  function changeStart(nextStart: number) {
+  function changeStart(nextStart: number | null) {
     if (nextStart === startMatchday) return;
     beginRunState(sims);
     setStartMatchday(nextStart);
@@ -389,7 +387,10 @@ export function Dashboard({
         <select
           className="matchday-select"
           value={startMatchday ?? season.current_matchday}
-          onChange={(event) => changeStart(Number(event.target.value))}
+          onChange={(event) => {
+            const selected = Number(event.target.value);
+            changeStart(selected === season.current_matchday ? null : selected);
+          }}
           aria-label="Jornada de inicio de la simulación"
           title="Se conservan los resultados reales anteriores y se simula desde esta jornada."
         >
@@ -449,9 +450,11 @@ export function Dashboard({
       </div>
 
       <p className="controls-hint">
-        {startMatchday === 1
-          ? "Proyección desde cero: no se usa ningún resultado real; todos los partidos se simulan con el Elo inicial."
-          : `Se conservan los resultados reales anteriores a la jornada ${startMatchday ?? season.current_matchday}; desde ahí se simula con el Elo de ese momento.`}
+        {startMatchday === null
+          ? `Se conservan todos los resultados reales jugados hasta hoy (${season.played_matches} partidos); el resto se simula con el Elo actual.`
+          : startMatchday === 1
+            ? "Proyección desde cero: no se usa ningún resultado real; todos los partidos se simulan con el Elo inicial."
+            : `Se conservan los resultados reales anteriores a la jornada ${startMatchday}; desde ahí se simula con el Elo de ese momento.`}
         {" "}Puedes cambiar el tamaño de la simulación o introducir uno propio;{" "}
         {DEFAULT_SIMS.toLocaleString("es-ES")} temporadas es el valor recomendado
         para móviles.

@@ -75,10 +75,14 @@ export function ScenarioLab() {
             return;
           }
         }
+        const effectiveStart =
+          state.startMatchday === seasonPayload.current_matchday
+            ? null
+            : state.startMatchday;
         const baselinePayload = await getProjection(
           state.mode,
           baselineSims,
-          state.startMatchday,
+          effectiveStart,
           controller.signal,
         );
         if (controller.signal.aborted) return;
@@ -106,12 +110,17 @@ export function ScenarioLab() {
     );
   }, [state, baselineSims]);
 
+  const effectiveStart =
+    season && state.startMatchday === season.current_matchday
+      ? null
+      : state.startMatchday;
+
   useEffect(() => {
     if (
       !season ||
       !baseline ||
       baseline.mode !== state.mode ||
-      baseline.start_matchday !== state.startMatchday
+      baseline.start_matchday !== effectiveStart
     ) {
       return;
     }
@@ -143,7 +152,7 @@ export function ScenarioLab() {
             mode: state.mode,
             sims: state.sims,
             seed: 42,
-            start_matchday: state.startMatchday,
+            start_matchday: effectiveStart,
             elo_delta: state.elo,
             forced_results: state.forced,
             ...(state.homeAdvantage !== null
@@ -177,13 +186,13 @@ export function ScenarioLab() {
 
   const activeResult =
     result?.mode === state.mode &&
-    result?.start_matchday === state.startMatchday &&
+    result?.start_matchday === effectiveStart &&
     result?.n_sims === state.sims
       ? result
       : null;
   const activeBaseline =
     baseline?.mode === state.mode &&
-    baseline?.start_matchday === state.startMatchday
+    baseline?.start_matchday === effectiveStart
       ? baseline
       : null;
   const displayResult = hasChanges ? activeResult : activeBaseline;

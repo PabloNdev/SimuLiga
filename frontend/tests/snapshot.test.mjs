@@ -31,11 +31,13 @@ test("snapshot manifest lists every published file", async () => {
 
 test("projections match the published matchday and simulation count", async () => {
   const manifest = await readJson("manifest.json");
+  const season = await readJson("season.json");
 
   for (const mode of ["score", "1x2"]) {
     const projection = await readJson(`projection-${mode}.json`);
     assert.equal(projection.mode, mode);
-    assert.equal(projection.start_matchday, manifest.current_matchday);
+    assert.equal(projection.start_matchday, null);
+    assert.equal(projection.base_played_matches, season.played_matches);
     assert.equal(projection.n_sims, manifest.sims);
     assert.ok(projection.teams.length > 0);
   }

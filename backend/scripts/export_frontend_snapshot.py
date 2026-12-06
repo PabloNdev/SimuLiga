@@ -95,7 +95,6 @@ def main() -> None:
                         "mode": mode,
                         "sims": args.sims,
                         "seed": 42,
-                        "start_matchday": matchday,
                     },
                 ),
                 written,
