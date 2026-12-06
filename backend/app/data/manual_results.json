@@ -41,6 +41,13 @@
       "away": "Celta de Vigo",
       "home_goals": 4,
       "away_goals": 1
+    },
+    {
+      "date": "2026-12-06",
+      "home": "Osasuna",
+      "away": "Elche",
+      "home_goals": 1,
+      "away_goals": 0
     }
   ]
 }
