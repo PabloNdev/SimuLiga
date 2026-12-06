@@ -23,6 +23,7 @@ import type {
 } from "@/lib/champions-types";
 import type { Mode } from "@/lib/types";
 import { formatProbability, formatUpdatedAt } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { ErrorState, SkeletonPanel } from "@/components/States";
 import {
   SimSizeControl,
@@ -36,6 +37,8 @@ import { ProjectionTable } from "@/components/champions/ProjectionTable";
 const SIMULATION_MODE: Mode = "1x2";
 
 export function ChampionsDashboard() {
+  const { locale, tr } = useLocale();
+  const numberLocale = locale === "en" ? "en-US" : "es-ES";
   const [season, setSeason] = useState<ChampionsSeasonPayload | null>(null);
   const [projection, setProjection] =
     useState<ChampionsProjectionPayload | null>(null);
@@ -69,8 +72,14 @@ export function ChampionsDashboard() {
       });
       setJobMessage(
         STATIC_DATA
-          ? `Simulando ${nextSims.toLocaleString("es-ES")} Champions en tu navegador…`
-          : `Simulando ${nextSims.toLocaleString("es-ES")} Champions en el servidor…`,
+          ? tr(
+              `Simulando ${nextSims.toLocaleString("es-ES")} Champions en tu navegador…`,
+              `Simulating ${nextSims.toLocaleString("en-US")} Champions League seasons in your browser…`,
+            )
+          : tr(
+              `Simulando ${nextSims.toLocaleString("es-ES")} Champions en el servidor…`,
+              `Simulating ${nextSims.toLocaleString("en-US")} Champions League seasons on the server…`,
+            ),
       );
     } else {
       setJobProgress(null);
@@ -89,7 +98,7 @@ export function ChampionsDashboard() {
     abortRef.current = null;
     setSimulating(false);
     setJobProgress(null);
-    setJobMessage("Simulación cancelada.");
+    setJobMessage(tr("Simulación cancelada.", "Simulation cancelled."));
     if (sims !== previousSimsRef.current) {
       setSims(previousSimsRef.current);
     }
@@ -127,7 +136,10 @@ export function ChampionsDashboard() {
         setJobProgress(null);
         if (showProgress) {
           setJobMessage(
-            `Listo: ${projectionPayload.n_sims.toLocaleString("es-ES")} Champions en ${projectionPayload.elapsed_seconds.toFixed(2)} s.`,
+            tr(
+              `Listo: ${projectionPayload.n_sims.toLocaleString("es-ES")} Champions en ${projectionPayload.elapsed_seconds.toFixed(2)} s.`,
+              `Done: ${projectionPayload.n_sims.toLocaleString("en-US")} Champions League seasons in ${projectionPayload.elapsed_seconds.toFixed(2)} s.`,
+            ),
           );
         }
       })
@@ -136,7 +148,9 @@ export function ChampionsDashboard() {
         setSimulating(false);
         setJobProgress(null);
         const message =
-          caught instanceof Error ? caught.message : "Error inesperado";
+          caught instanceof Error
+            ? caught.message
+            : tr("Error inesperado", "Unexpected error");
         if (projection) {
           setJobMessage(message);
         } else {
@@ -157,11 +171,15 @@ export function ChampionsDashboard() {
         <div className="page-head">
           <div>
             <span className="kicker">
-              Panel de proyecciones · Champions League
+              {tr(
+                "Panel de proyecciones · Champions League",
+                "Projections dashboard · Champions League",
+              )}
             </span>
             <h1 className="page-title">
-              La Champions, jugada{" "}
-              <em>{DEFAULT_SIMS.toLocaleString("es-ES")}</em> veces.
+              {tr("La Champions, jugada", "The Champions League, played")}{" "}
+              <em>{DEFAULT_SIMS.toLocaleString(numberLocale)}</em>{" "}
+              {tr("veces.", "times.")}
             </h1>
           </div>
         </div>
@@ -180,15 +198,25 @@ export function ChampionsDashboard() {
         <div className="page-head">
           <div>
             <span className="kicker">
-              Panel de proyecciones · Champions League
+              {tr(
+                "Panel de proyecciones · Champions League",
+                "Projections dashboard · Champions League",
+              )}
             </span>
             <h1 className="page-title">
-              La Champions, jugada {sims.toLocaleString("es-ES")} veces.
+              {tr("La Champions, jugada", "The Champions League, played")}{" "}
+              {sims.toLocaleString(numberLocale)} {tr("veces.", "times.")}
             </h1>
           </div>
         </div>
         <ErrorState
-          message={error ?? "No se pudo cargar la temporada de Champions."}
+          message={
+            error ??
+            tr(
+              "No se pudo cargar la temporada de Champions.",
+              "Could not load the Champions League season.",
+            )
+          }
           onRetry={() => {
             setError(null);
             setLoading(true);
@@ -202,11 +230,17 @@ export function ChampionsDashboard() {
   const favorite = [...projection.teams].sort(
     (a, b) => b.round_of_16_probability - a.round_of_16_probability,
   )[0];
-  const simulations = projection.n_sims.toLocaleString("es-ES");
+  const simulations = projection.n_sims.toLocaleString(numberLocale);
   const fallbackNotice = season.demo
-    ? "Datos de demostración: calendario generado y resultados simulados."
+    ? tr(
+        "Datos de demostración: calendario generado y resultados simulados.",
+        "Demo data: generated schedule and simulated results.",
+      )
     : season.fallback
-      ? "La temporada 2026/27 todavía no está disponible en las fuentes. Se muestra 2025/26 con las primeras jornadas reales y el resto simulado."
+      ? tr(
+          "La temporada 2026/27 todavía no está disponible en las fuentes. Se muestra 2025/26 con las primeras jornadas reales y el resto simulado.",
+          "The 2026/27 season is not yet available from data sources. Showing 2025/26 with real early matchdays and the rest simulated.",
+        )
       : null;
 
   return (
@@ -214,43 +248,60 @@ export function ChampionsDashboard() {
       <div className="page-head">
         <div>
           <span className="kicker">
-            Panel de proyecciones · Champions League{" "}
+            {tr(
+              "Panel de proyecciones · Champions League",
+              "Projections dashboard · Champions League",
+            )}{" "}
             {season.target_season ?? season.season}
           </span>
           <h1 className="page-title">
-            La Champions, jugada <em>{simulations}</em> veces.
+            {tr("La Champions, jugada", "The Champions League, played")}{" "}
+            <em>{simulations}</em> {tr("veces.", "times.")}
           </h1>
           <p className="page-sub">
-            36 equipos, 8 jornadas y una única tabla. Mira quién entra directo a
-            octavos, quién cae al playoff y qué rival le espera.
+            {tr(
+              "36 equipos, 8 jornadas y una única tabla. Mira quién entra directo a octavos, quién cae al playoff y qué rival le espera.",
+              "36 teams, 8 matchdays, and a single table. See who qualifies directly for the Round of 16, who enters the knockout play-offs, and which opponent awaits.",
+            )}
           </p>
         </div>
         <div className="status-row">
           <span className="chip">
-            Jornada actual <strong>{season.current_matchday}</strong>
+            {tr("Jornada actual", "Current matchday")}{" "}
+            <strong>{season.current_matchday}</strong>
           </span>
           <span className="chip chip-accent">
-            Jugados <strong>{season.played_matches}</strong> /{" "}
+            {tr("Jugados", "Played")} <strong>{season.played_matches}</strong> /{" "}
             {season.played_matches + season.pending_matches}
           </span>
           <span className="chip">
-            Fuente <strong>{season.source}</strong>
+            {tr("Fuente", "Source")} <strong>{season.source}</strong>
           </span>
           <span className="chip">
-            <strong>{formatUpdatedAt(season.updated_at)}</strong>
+            <strong>{formatUpdatedAt(season.updated_at, locale)}</strong>
           </span>
         </div>
       </div>
 
       {fallbackNotice ? (
         <div className="notice" style={{ marginBottom: 18 }}>
-          <strong>{season.demo ? "Demostración." : "Temporada en espera."}</strong>
+          <strong>
+            {season.demo
+              ? tr("Demostración.", "Demo.")
+              : tr("Temporada en espera.", "Season pending.")}
+          </strong>
           <span>{fallbackNotice}</span>
         </div>
       ) : null}
 
-      <div className="controls" role="toolbar" aria-label="Controles de proyección">
-        <span className="controls-label">Simulaciones</span>
+      <div
+        className="controls"
+        role="toolbar"
+        aria-label={tr("Controles de proyección", "Projection controls")}
+      >
+        <span className="controls-label">
+          {tr("Simulaciones", "Simulations")}
+        </span>
         <SimSizeControl
           id="champions-sim-size"
           value={sims}
@@ -261,25 +312,29 @@ export function ChampionsDashboard() {
 
         <span className="controls-spacer" />
         <Link href="/champions/playoff" className="btn">
-          Ver playoff
+          {tr("Ver playoff", "View play-offs")}
         </Link>
         <Link href="/champions/metodologia" className="btn btn-primary">
-          Cómo se calcula
+          {tr("Cómo se calcula", "How it's calculated")}
         </Link>
       </div>
       <p className="controls-hint">
-        Se simula el resultado 1X2 de cada partido pendiente: los desempates
-        usan puntos, victorias y sorteo determinista. Por defecto{" "}
-        {DEFAULT_SIMS.toLocaleString("es-ES")} simulaciones pensando en móviles;
-        ajusta el tamaño si quieres más precisión.
+        {tr(
+          `Se simula el resultado 1X2 de cada partido pendiente: los desempates usan puntos, victorias y sorteo determinista. Por defecto ${DEFAULT_SIMS.toLocaleString("es-ES")} simulaciones pensando en móviles; ajusta el tamaño si quieres más precisión.`,
+          `Each remaining match is simulated as a 1X2 result: tiebreakers use points, wins, and a deterministic draw. Defaults to ${DEFAULT_SIMS.toLocaleString("en-US")} simulations for mobile devices; adjust the size for higher precision.`,
+        )}
       </p>
 
       {STATIC_DATA ? (
         <div className="notice" style={{ marginBottom: 18 }}>
-          <strong>Simulación en tu navegador.</strong>
+          <strong>
+            {tr("Simulación en tu navegador.", "Simulated in your browser.")}
+          </strong>
           <span>
-            Resultados reales actualizados el {formatUpdatedAt(season.updated_at)}.
-            Fase de liga y playoff calculados en tu dispositivo ({projection.elapsed_seconds.toFixed(2)} s).
+            {tr(
+              `Resultados reales actualizados el ${formatUpdatedAt(season.updated_at, locale)}. Fase de liga y playoff calculados en tu dispositivo (${projection.elapsed_seconds.toFixed(2)} s).`,
+              `Real results updated on ${formatUpdatedAt(season.updated_at, locale)}. League phase and play-offs computed on your device (${projection.elapsed_seconds.toFixed(2)} s).`,
+            )}
           </span>
         </div>
       ) : null}
@@ -295,20 +350,23 @@ export function ChampionsDashboard() {
 
       <div className="hero-grid">
         <section className="hero-copy rise">
-          <span className="kicker">Lectura rápida</span>
+          <span className="kicker">{tr("Lectura rápida", "Quick take")}</span>
           <h2 className="hero-headline">
-            El favorito para octavos es <span>{favorite.team.name}</span>.
+            {tr("El favorito para octavos es", "The Round of 16 favourite is")}{" "}
+            <span>{favorite.team.name}</span>.
           </h2>
           <p className="hero-text">
-            No es una promesa: es la proporción de simulaciones en las que
-            termina entre los ocho primeros o gana su eliminatoria de playoff.
+            {tr(
+              "No es una promesa: es la proporción de simulaciones en las que termina entre los ocho primeros o gana su eliminatoria de playoff.",
+              "Not a guarantee: it's the share of simulations in which they finish in the top 8 or win their knockout play-off tie.",
+            )}
           </p>
           <div className="hero-stats">
             <div className="hero-stat">
               <strong>
                 {formatProbability(favorite.round_of_16_probability)}
               </strong>
-              <span>octavos</span>
+              <span>{tr("octavos", "round of 16")}</span>
             </div>
             <div className="hero-stat">
               <strong>{formatProbability(favorite.top8_probability)}</strong>
@@ -316,23 +374,27 @@ export function ChampionsDashboard() {
             </div>
             <div className="hero-stat">
               <strong>{favorite.expected_points.toFixed(1)}</strong>
-              <span>puntos esperados</span>
+              <span>{tr("puntos esperados", "expected points")}</span>
             </div>
             <div className="hero-stat">
               <strong>
                 {favorite.p10_points}–{favorite.p90_points}
               </strong>
-              <span>rango probable</span>
+              <span>{tr("rango probable", "likely range")}</span>
             </div>
           </div>
         </section>
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">El favorito</h2>
+              <h2 className="panel-title">
+                {tr("El favorito", "The favourite")}
+              </h2>
               <span className="panel-note">{favorite.team.name}</span>
             </div>
-            <span className="chip">J{season.current_matchday}</span>
+            <span className="chip">
+              {tr(`J${season.current_matchday}`, `MD${season.current_matchday}`)}
+            </span>
           </div>
           <div className="panel-body champions-favorite">
             <div className="champions-favorite-row">
@@ -340,24 +402,29 @@ export function ChampionsDashboard() {
               <strong>{formatProbability(favorite.top8_probability)}</strong>
             </div>
             <div className="champions-favorite-row">
-              <span>Playoff</span>
+              <span>{tr("Playoff", "Play-offs")}</span>
               <strong>{formatProbability(favorite.playoff_probability)}</strong>
             </div>
             <div className="champions-favorite-row">
-              <span>Eliminado</span>
+              <span>{tr("Eliminado", "Eliminated")}</span>
               <strong>
                 {formatProbability(favorite.eliminated_probability)}
               </strong>
             </div>
             <div className="champions-favorite-row">
-              <span>Ganar playoff</span>
+              <span>{tr("Ganar playoff", "Win play-off")}</span>
               <strong>
                 {formatProbability(favorite.playoff_win_probability)}
               </strong>
             </div>
             <div className="champions-favorite-row">
-              <span>Posición más probable</span>
-              <strong>{favorite.most_likely_position}.º</strong>
+              <span>{tr("Posición más probable", "Most likely finish")}</span>
+              <strong>
+                {tr(
+                  `${favorite.most_likely_position}.º`,
+                  `#${favorite.most_likely_position}`,
+                )}
+              </strong>
             </div>
           </div>
         </section>
@@ -367,13 +434,19 @@ export function ChampionsDashboard() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Fase de liga</h2>
+              <h2 className="panel-title">
+                {tr("Fase de liga", "League phase")}
+              </h2>
               <span className="panel-note">
-                Tabla única de 36 equipos. Los resultados reales se conservan y
-                los pendientes se simulan.
+                {tr(
+                  "Tabla única de 36 equipos. Los resultados reales se conservan y los pendientes se simulan.",
+                  "Single 36-team table. Real results are kept and remaining fixtures are simulated.",
+                )}
               </span>
             </div>
-            <span className="chip">Jornada {season.current_matchday}</span>
+            <span className="chip">
+              {tr("Jornada", "Matchday")} {season.current_matchday}
+            </span>
           </div>
           <div className="panel-body" style={{ paddingTop: 0 }}>
             <LeaguePhaseTable
@@ -394,13 +467,19 @@ export function ChampionsDashboard() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Proyección por equipo</h2>
+              <h2 className="panel-title">
+                {tr("Proyección por equipo", "Team projections")}
+              </h2>
               <span className="panel-note">
-                Puntos esperados, probabilidades de clasificación y rival más
-                probable en el playoff.
+                {tr(
+                  "Puntos esperados, probabilidades de clasificación y rival más probable en el playoff.",
+                  "Expected points, qualification probabilities, and most likely play-off opponent.",
+                )}
               </span>
             </div>
-            <span className="chip">{simulations} simulaciones</span>
+            <span className="chip">
+              {simulations} {tr("simulaciones", "simulations")}
+            </span>
           </div>
           <div className="panel-body" style={{ paddingTop: 0 }}>
             <ProjectionTable
@@ -418,22 +497,27 @@ export function ChampionsDashboard() {
       <div className="section-gap">
         <section className="panel">
           <div className="panel-body" style={{ display: "grid", gap: 10 }}>
-            <span className="kicker">Cómo leerlo</span>
+            <span className="kicker">
+              {tr("Cómo leerlo", "How to read this")}
+            </span>
             <p className="lead">
-              Una probabilidad del 40% no significa que ocurrirá cuatro de cada
-              diez veces en la realidad: significa que ocurrió en el 40% de las
-              temporadas simuladas con los datos y el modelo actuales. Los
-              partidos pendientes se simulan en formato 1X2 (sin goles
-              simulados), manteniendo los goles reales ya disputados y
-              resolviendo los empates por puntos, victorias y sorteo
-              determinista.
+              {tr(
+                "Una probabilidad del 40% no significa que ocurrirá cuatro de cada diez veces en la realidad: significa que ocurrió en el 40% de las temporadas simuladas con los datos y el modelo actuales. Los partidos pendientes se simulan en formato 1X2 (sin goles simulados), manteniendo los goles reales ya disputados y resolviendo los empates por puntos, victorias y sorteo determinista.",
+                "A 40% probability does not mean it will happen four out of ten times in reality: it means it happened in 40% of simulated seasons with the current data and model. Remaining matches are simulated in 1X2 format (without simulated goals), preserving real goals already scored and breaking ties by points, wins, and a deterministic draw.",
+              )}
             </p>
             <div className="page-actions">
               <Link href="/champions/playoff" className="link-arrow">
-                Ver la previsión del playoff
+                {tr(
+                  "Ver la previsión del playoff",
+                  "View play-offs forecast",
+                )}
               </Link>
               <Link href="/champions/elo" className="link-arrow">
-                Ver el ELO de los 36 equipos
+                {tr(
+                  "Ver el ELO de los 36 equipos",
+                  "View ELO ratings for all 36 teams",
+                )}
               </Link>
             </div>
           </div>

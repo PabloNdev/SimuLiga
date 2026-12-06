@@ -1,7 +1,10 @@
+"use client";
+
 import { Fragment, type CSSProperties } from "react";
 
 import type { ChampionsProjectionTeam } from "@/lib/champions-types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { InfoTip } from "@/components/InfoTip";
 import { TeamCrest } from "@/components/TeamCrest";
 
@@ -10,22 +13,32 @@ export function PositionHeatmap({
 }: {
   teams: ChampionsProjectionTeam[];
 }) {
+  const { tr } = useLocale();
   const columns = teams[0]?.position_probabilities.length ?? 36;
   return (
     <section className="panel heatmap-panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Mapa de posiciones</h2>
+          <h2 className="panel-title">
+            {tr("Mapa de posiciones", "Position heatmap")}
+          </h2>
           <span className="panel-note">
-            Probabilidad de terminar en cada puesto de la fase de liga. La
-            columna iluminada es la posición más probable.
+            {tr(
+              "Probabilidad de terminar en cada puesto de la fase de liga. La columna iluminada es la posición más probable.",
+              "Probability of finishing in each league-phase position. The highlighted cell is the most likely finish.",
+            )}
           </span>
         </div>
         <div className="heatmap-legend">
-          <span>Menos</span>
+          <span>{tr("Menos", "Lower")}</span>
           <span className="legend-gradient" aria-hidden="true" />
-          <span>Más</span>
-          <InfoTip text="Cada fila suma 100%. Se lee: probabilidad de que el equipo acabe en esa posición." />
+          <span>{tr("Más", "Higher")}</span>
+          <InfoTip
+            text={tr(
+              "Cada fila suma 100%. Se lee: probabilidad de que el equipo acabe en esa posición.",
+              "Each row sums to 100%. Read as: probability that the team finishes in that position.",
+            )}
+          />
         </div>
       </div>
       <div className="panel-body">
@@ -38,7 +51,10 @@ export function PositionHeatmap({
               } as CSSProperties
             }
             role="table"
-            aria-label="Probabilidad de posición final por equipo"
+            aria-label={tr(
+              "Probabilidad de posición final por equipo",
+              "Final position probability by team",
+            )}
           >
             <div className="heatmap-corner" aria-hidden="true" />
             {Array.from({ length: columns }, (_, index) => (
@@ -60,9 +76,15 @@ export function PositionHeatmap({
                       key={`${projection.team.id}-${index}`}
                       className={`heatmap-cell${isModal ? " is-modal" : ""}`}
                       style={{ "--heat": `${heat}%` } as CSSProperties}
-                      title={`${projection.team.name} · ${index + 1}.º: ${formatProbability(probability)}`}
+                      title={tr(
+                        `${projection.team.name} · ${index + 1}.º: ${formatProbability(probability)}`,
+                        `${projection.team.name} · #${index + 1}: ${formatProbability(probability)}`,
+                      )}
                       role="cell"
-                      aria-label={`${projection.team.name}, posición ${index + 1}: ${formatProbability(probability)}`}
+                      aria-label={tr(
+                        `${projection.team.name}, posición ${index + 1}: ${formatProbability(probability)}`,
+                        `${projection.team.name}, position ${index + 1}: ${formatProbability(probability)}`,
+                      )}
                     />
                   );
                 })}

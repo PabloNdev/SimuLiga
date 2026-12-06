@@ -29,6 +29,7 @@ import {
   formatSignedPoints,
   formatSignedProbability,
 } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { ErrorState, LoadingState } from "@/components/States";
 import { PointsDistribution } from "@/components/PointsDistribution";
 import {
@@ -40,6 +41,8 @@ import { SortableTh } from "@/components/SortableTh";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 
 export function ScenarioLab() {
+  const { locale, tr } = useLocale();
+  const numLocale = locale === "en" ? "en-US" : "es-ES";
   const router = useRouter();
   const searchParams = useSearchParams();
   const hasExplicitStartRef = useRef(searchParams.has("start"));
@@ -112,7 +115,11 @@ export function ScenarioLab() {
       })
       .catch((caught: unknown) => {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
-        setLoadError(caught instanceof Error ? caught.message : "Error inesperado");
+        setLoadError(
+          caught instanceof Error
+            ? caught.message
+            : tr("Error inesperado", "Unexpected error")
+        );
         setLoading(false);
       });
     return () => controller.abort();
@@ -190,7 +197,11 @@ export function ScenarioLab() {
         router.replace(url, { scroll: false });
       } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
-        setRunError(caught instanceof Error ? caught.message : "Error inesperado");
+        setRunError(
+          caught instanceof Error
+            ? caught.message
+            : tr("Error inesperado", "Unexpected error")
+        );
       } finally {
         setRunning(false);
         setRunProgress(null);
@@ -326,11 +337,17 @@ export function ScenarioLab() {
     try {
       await navigator.clipboard.writeText(url);
       setShareMessage(
-        "Enlace copiado. Al abrirlo se reconstruye este escenario.",
+        tr(
+          "Enlace copiado. Al abrirlo se reconstruye este escenario.",
+          "Link copied. Opening it rebuilds this scenario."
+        ),
       );
     } catch {
       setShareMessage(
-        "No se pudo copiar automáticamente. Copia la barra de direcciones.",
+        tr(
+          "No se pudo copiar automáticamente. Copia la barra de direcciones.",
+          "Could not copy automatically. Copy the address bar URL."
+        ),
       );
     }
   }
@@ -340,13 +357,16 @@ export function ScenarioLab() {
       <div className="container">
         <div className="page-head">
           <div>
-            <span className="kicker">Laboratorio</span>
-            <h1 className="page-title">Escenarios.</h1>
+            <span className="kicker">{tr("Laboratorio", "Lab")}</span>
+            <h1 className="page-title">{tr("Escenarios.", "Scenarios.")}</h1>
           </div>
         </div>
         <LoadingState
-          title="Cargando el laboratorio"
-          note="Preparando la temporada y la proyección base."
+          title={tr("Cargando el laboratorio", "Loading the lab")}
+          note={tr(
+            "Preparando la temporada y la proyección base.",
+            "Preparing the season and baseline projection."
+          )}
         />
       </div>
     );
@@ -357,12 +377,15 @@ export function ScenarioLab() {
       <div className="container">
         <div className="page-head">
           <div>
-            <span className="kicker">Laboratorio</span>
-            <h1 className="page-title">Escenarios.</h1>
+            <span className="kicker">{tr("Laboratorio", "Lab")}</span>
+            <h1 className="page-title">{tr("Escenarios.", "Scenarios.")}</h1>
           </div>
         </div>
         <ErrorState
-          message={loadError ?? "No se pudo cargar el laboratorio."}
+          message={
+            loadError ??
+            tr("No se pudo cargar el laboratorio.", "Could not load the lab.")
+          }
           onRetry={() => {
             setLoading(true);
             setLoadError(null);
@@ -389,31 +412,37 @@ export function ScenarioLab() {
     <div className="container">
       <div className="page-head">
         <div>
-          <span className="kicker">Laboratorio de escenarios</span>
+          <span className="kicker">
+            {tr("Laboratorio de escenarios", "Scenario lab")}
+          </span>
           <h1 className="page-title">
-            ¿Y si cambia <em>algo</em>?
+            {tr("¿Y si cambia ", "What if ")}
+            <em>{tr("algo", "something")}</em>
+            {tr("?", " changes?")}
           </h1>
           <p className="page-sub">
-            Ajusta la fuerza de un equipo o fuerza un resultado de la próxima
-            jornada. La tabla se recalcula en tu navegador y compara cada cambio
-            contra la proyección base.
+            {tr(
+              "Ajusta la fuerza de un equipo o fuerza un resultado de la próxima jornada. La tabla se recalcula en tu navegador y compara cada cambio contra la proyección base.",
+              "Adjust a team's strength or force a result in the next matchday. The table recalculates in your browser and compares every change against the baseline projection."
+            )}
           </p>
         </div>
         <div className="status-row">
           <span className="chip">
-            Base J<strong>{state.startMatchday}</strong> ·{" "}
-            {baselineSims.toLocaleString("es-ES")} sims
+            {tr("Base J", "Base MD")}
+            <strong>{state.startMatchday}</strong> ·{" "}
+            {baselineSims.toLocaleString(numLocale)} sims
             {state.eloSource === "1950" ? " · ELO 1950" : ""}
           </span>
           <span className={`chip ${running ? "chip-accent" : ""}`}>
             {running
-              ? "Recalculando…"
+              ? tr("Recalculando…", "Recalculating…")
               : hasChanges
-                ? "Escenario activo"
-                : "Sin cambios"}
+                ? tr("Escenario activo", "Active scenario")
+                : tr("Sin cambios", "No changes")}
           </span>
           <Link href="/" className="btn">
-            Volver al panel
+            {tr("Volver al panel", "Back to dashboard")}
           </Link>
         </div>
       </div>
@@ -421,11 +450,12 @@ export function ScenarioLab() {
       <div className="scenario-layout">
         <aside className="panel scenario-controls">
           <div className="control-block">
-            <h3>Simulaciones</h3>
+            <h3>{tr("Simulaciones", "Simulations")}</h3>
             <p className="control-hint">
-              Por defecto {DEFAULT_SIMS.toLocaleString("es-ES")} para responder
-              rápido en móviles. Sube el tamaño o escribe uno propio para mayor
-              precisión.
+              {tr(
+                `Por defecto ${DEFAULT_SIMS.toLocaleString("es-ES")} para responder rápido en móviles. Sube el tamaño o escribe uno propio para mayor precisión.`,
+                `Defaults to ${DEFAULT_SIMS.toLocaleString("en-US")} for fast response on mobile. Increase the size or enter a custom value for higher precision.`
+              )}
             </p>
             <SimSizeControl
               id="scenario-sim-size"
@@ -440,12 +470,18 @@ export function ScenarioLab() {
           </div>
 
           <div className="control-block">
-            <h3>Base del ELO</h3>
+            <h3>{tr("Base del ELO", "Elo base")}</h3>
             <p className="control-hint">
-              Elige si la simulación parte del ELO calculado desde 2020/21 o del
-              ELO actual acumulado desde 1950/51.
+              {tr(
+                "Elige si la simulación parte del ELO calculado desde 2020/21 o del ELO actual acumulado desde 1950/51.",
+                "Choose whether the simulation starts from Elo calculated since 2020/21 or cumulative historical Elo since 1950/51."
+              )}
             </p>
-            <div className="segmented" role="group" aria-label="Base del cálculo ELO">
+            <div
+              className="segmented"
+              role="group"
+              aria-label={tr("Base del cálculo ELO", "Elo calculation base")}
+            >
               <button
                 type="button"
                 aria-pressed={state.eloSource === "2020"}
@@ -453,7 +489,7 @@ export function ScenarioLab() {
                   setState((current) => ({ ...current, eloSource: "2020" }))
                 }
               >
-                Desde 2020
+                {tr("Desde 2020", "Since 2020")}
               </button>
               <button
                 type="button"
@@ -462,16 +498,18 @@ export function ScenarioLab() {
                   setState((current) => ({ ...current, eloSource: "1950" }))
                 }
               >
-                Histórico 1950
+                {tr("Histórico 1950", "Historical 1950")}
               </button>
             </div>
           </div>
 
           <div className="control-block">
-            <h3>Jornada de inicio</h3>
+            <h3>{tr("Jornada de inicio", "Start matchday")}</h3>
             <p className="control-hint">
-              Conserva los resultados reales anteriores a esta jornada y simula
-              desde aquí. La jornada 1 equivale a una proyección de pretemporada.
+              {tr(
+                "Conserva los resultados reales anteriores a esta jornada y simula desde aquí. La jornada 1 equivale a una proyección de pretemporada.",
+                "Keeps real results before this matchday and simulates from here. Matchday 1 is equivalent to a preseason projection."
+              )}
             </p>
             <select
               className="control-select"
@@ -482,18 +520,21 @@ export function ScenarioLab() {
                   startMatchday: Number(event.target.value),
                 }))
               }
-              aria-label="Jornada de inicio del escenario"
+              aria-label={tr(
+                "Jornada de inicio del escenario",
+                "Scenario start matchday"
+              )}
             >
               {Array.from(
                 { length: season.total_matchdays },
                 (_, index) => index + 1,
               ).map((matchday) => (
                 <option key={matchday} value={matchday}>
-                  Jornada {matchday}
+                  {tr("Jornada", "Matchday")} {matchday}
                   {matchday === season.current_matchday
-                    ? " · actual"
+                    ? tr(" · actual", " · current")
                     : matchday === 1
-                      ? " · pretemporada"
+                      ? tr(" · pretemporada", " · preseason")
                       : ""}
                 </option>
               ))}
@@ -501,11 +542,12 @@ export function ScenarioLab() {
           </div>
 
           <div className="control-block">
-            <h3>Fuerza por equipo</h3>
+            <h3>{tr("Fuerza por equipo", "Team strength")}</h3>
             <p className="control-hint">
-              Mueve el Elo de cada equipo. +100 lo hace claramente más fuerte;
-              −100, más débil. Los cambios se aplican al instante tras una
-              pausa breve.
+              {tr(
+                "Mueve el Elo de cada equipo. +100 lo hace claramente más fuerte; −100, más débil. Los cambios se aplican al instante tras una pausa breve.",
+                "Adjust each team's Elo. +100 makes them clearly stronger; −100 weaker. Changes apply automatically after a short pause."
+              )}
             </p>
             <div className="slider-list">
               {season.teams.map((team) => {
@@ -538,10 +580,17 @@ export function ScenarioLab() {
           </div>
 
           <div className="control-block">
-            <h3>Forzar jornada {season.current_matchday}</h3>
+            <h3>
+              {tr(
+                `Forzar jornada ${season.current_matchday}`,
+                `Force matchday ${season.current_matchday}`
+              )}
+            </h3>
             <p className="control-hint">
-              Elige un resultado y el modelo simulará el resto de la temporada
-              desde ahí. Vuelve a pulsar para quitarlo.
+              {tr(
+                "Elige un resultado y el modelo simulará el resto de la temporada desde ahí. Vuelve a pulsar para quitarlo.",
+                "Pick a result and the model will simulate the rest of the season from there. Click again to clear."
+              )}
             </p>
             <div className="force-list">
               {currentMatches.map((prediction) => {
@@ -559,13 +608,16 @@ export function ScenarioLab() {
                     <div
                       className="force-buttons"
                       role="group"
-                      aria-label={`${home.name} contra ${away.name}`}
+                      aria-label={tr(
+                        `${home.name} contra ${away.name}`,
+                        `${home.name} vs ${away.name}`
+                      )}
                     >
                       <button
                         type="button"
                         aria-pressed={forced === "H"}
                         onClick={() => toggleForced(prediction.match_id, "H")}
-                        title={`Gana ${home.name}`}
+                        title={tr(`Gana ${home.name}`, `${home.name} win`)}
                       >
                         1
                       </button>
@@ -573,7 +625,7 @@ export function ScenarioLab() {
                         type="button"
                         aria-pressed={forced === "D"}
                         onClick={() => toggleForced(prediction.match_id, "D")}
-                        title="Empate"
+                        title={tr("Empate", "Draw")}
                       >
                         X
                       </button>
@@ -581,7 +633,7 @@ export function ScenarioLab() {
                         type="button"
                         aria-pressed={forced === "A"}
                         onClick={() => toggleForced(prediction.match_id, "A")}
-                        title={`Gana ${away.name}`}
+                        title={tr(`Gana ${away.name}`, `${away.name} win`)}
                       >
                         2
                       </button>
@@ -593,10 +645,10 @@ export function ScenarioLab() {
           </div>
 
           <details className="advanced">
-            <summary>Ajustes avanzados</summary>
+            <summary>{tr("Ajustes avanzados", "Advanced settings")}</summary>
             <div className="advanced-body">
               <div className="slider-row">
-                <label htmlFor="home-advantage">Local</label>
+                <label htmlFor="home-advantage">{tr("Local", "Home")}</label>
                 <input
                   id="home-advantage"
                   type="range"
@@ -616,7 +668,7 @@ export function ScenarioLab() {
                 </output>
               </div>
               <div className="slider-row">
-                <label htmlFor="nu">Empate</label>
+                <label htmlFor="nu">{tr("Empate", "Draw")}</label>
                 <input
                   id="nu"
                   type="range"
@@ -643,14 +695,14 @@ export function ScenarioLab() {
                 className="btn btn-primary"
                 onClick={copyShareLink}
               >
-                Compartir escenario
+                {tr("Compartir escenario", "Share scenario")}
               </button>
               <button
                 type="button"
                 className="btn btn-danger"
                 onClick={resetScenario}
               >
-                Restablecer
+                {tr("Restablecer", "Reset")}
               </button>
             </div>
             {shareMessage ? (
@@ -668,16 +720,22 @@ export function ScenarioLab() {
         <div className="scenario-main">
           {!activeBaseline ? (
             <div className="notice" role="status" aria-live="polite">
-              <strong>Actualizando base.</strong>
+              <strong>{tr("Actualizando base.", "Updating baseline.")}</strong>
               <span>
-                Calculando la proyección desde la jornada {state.startMatchday}…
+                {tr(
+                  `Calculando la proyección desde la jornada ${state.startMatchday}…`,
+                  `Calculating projection from matchday ${state.startMatchday}…`
+                )}
               </span>
             </div>
           ) : null}
 
           {isRunning && runProgress ? (
             <SimulationProgressNotice
-              message={`Recalculando ${state.sims.toLocaleString("es-ES")} temporadas…`}
+              message={tr(
+                `Recalculando ${state.sims.toLocaleString("es-ES")} temporadas…`,
+                `Recalculating ${state.sims.toLocaleString("en-US")} seasons…`
+              )}
               progress={runProgress}
               running
             />
@@ -685,49 +743,59 @@ export function ScenarioLab() {
 
           {runError ? (
             <div className="notice" role="alert">
-              <strong>El escenario no se pudo recalcular.</strong>
+              <strong>
+                {tr(
+                  "El escenario no se pudo recalcular.",
+                  "Could not recalculate scenario."
+                )}
+              </strong>
               <span>{runError}</span>
             </div>
           ) : null}
 
           <div className="summary-grid">
             <div className="summary-card">
-              <span>Favorito del escenario</span>
+              <span>{tr("Favorito del escenario", "Scenario favorite")}</span>
               <strong>
                 {currentFavorite
                   ? formatProbability(currentFavorite.champion_probability)
                   : "—"}
               </strong>
-              <small>{currentFavorite?.team.name ?? "Sin datos"}</small>
+              <small>{currentFavorite?.team.name ?? tr("Sin datos", "No data")}</small>
             </div>
             <div className="summary-card">
-              <span>Mayor subida</span>
+              <span>{tr("Mayor subida", "Biggest riser")}</span>
               <strong style={{ color: "var(--good)" }}>
                 {riser ? formatSignedProbability(riser.delta) : "—"}
               </strong>
-              <small>{riser?.team.team.name ?? "Sin cambios"}</small>
+              <small>{riser?.team.team.name ?? tr("Sin cambios", "No changes")}</small>
             </div>
             <div className="summary-card">
-              <span>Mayor caída</span>
+              <span>{tr("Mayor caída", "Biggest faller")}</span>
               <strong style={{ color: "var(--danger)" }}>
                 {faller ? formatSignedProbability(faller.delta) : "—"}
               </strong>
-              <small>{faller?.team.team.name ?? "Sin cambios"}</small>
+              <small>{faller?.team.team.name ?? tr("Sin cambios", "No changes")}</small>
             </div>
           </div>
 
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">Base vs escenario</h2>
+                <h2 className="panel-title">
+                  {tr("Base vs escenario", "Baseline vs scenario")}
+                </h2>
                 <span className="panel-note">
-                  Deltas en puntos porcentuales. Verde sube, rojo baja.
+                  {tr(
+                    "Deltas en puntos porcentuales. Verde sube, rojo baja.",
+                    "Deltas in percentage points. Green rises, red drops."
+                  )}
                 </span>
               </div>
               <span className={`chip ${running ? "chip-accent" : ""}`}>
                 {isRunning
-                  ? "Calculando"
-                  : `${(displayResult?.n_sims ?? 0).toLocaleString("es-ES")} sims`}
+                  ? tr("Calculando", "Calculating")
+                  : `${(displayResult?.n_sims ?? 0).toLocaleString(numLocale)} sims`}
               </span>
             </div>
             <div className="panel-body" style={{ paddingTop: 0 }}>
@@ -736,31 +804,31 @@ export function ScenarioLab() {
                   <thead>
                     <tr>
                       <SortableTh column="team" sort={tableSort} onSort={toggleTableSort} initialDirection="asc">
-                        Equipo
+                        {tr("Equipo", "Team")}
                       </SortableTh>
                       <SortableTh column="base_champion" sort={tableSort} onSort={toggleTableSort}>
-                        Campeón base
+                        {tr("Campeón base", "Base title")}
                       </SortableTh>
                       <SortableTh column="champion" sort={tableSort} onSort={toggleTableSort}>
-                        Campeón esc.
+                        {tr("Campeón esc.", "Scen. title")}
                       </SortableTh>
                       <SortableTh column="delta_champion" sort={tableSort} onSort={toggleTableSort}>
                         Δ
                       </SortableTh>
                       <SortableTh column="base_top4" sort={tableSort} onSort={toggleTableSort} className="optional">
-                        Top 4 base
+                        {tr("Top 4 base", "Base Top 4")}
                       </SortableTh>
                       <SortableTh column="top4" sort={tableSort} onSort={toggleTableSort}>
-                        Top 4 esc.
+                        {tr("Top 4 esc.", "Scen. Top 4")}
                       </SortableTh>
                       <SortableTh column="delta_top4" sort={tableSort} onSort={toggleTableSort}>
                         Δ
                       </SortableTh>
                       <SortableTh column="relegation" sort={tableSort} onSort={toggleTableSort}>
-                        Descenso esc.
+                        {tr("Descenso esc.", "Scen. rel.")}
                       </SortableTh>
                       <SortableTh column="expected_points" sort={tableSort} onSort={toggleTableSort}>
-                        Pts esp.
+                        {tr("Pts esp.", "Exp. pts")}
                       </SortableTh>
                       <SortableTh column="delta_points" sort={tableSort} onSort={toggleTableSort}>
                         Δ pts
@@ -849,16 +917,14 @@ export function ScenarioLab() {
           {selectedProjection ? (
             <section className="panel">
               <div className="panel-body" style={{ display: "grid", gap: 10 }}>
-                <span className="kicker">Detalle del escenario</span>
+                <span className="kicker">
+                  {tr("Detalle del escenario", "Scenario detail")}
+                </span>
                 <p className="lead">
-                  {selectedProjection.team.name}:{" "}
-                  {formatProbability(selectedProjection.champion_probability)}{" "}
-                  de título,{" "}
-                  {formatProbability(selectedProjection.top4_probability)} de
-                  Top 4 y{" "}
-                  {formatProbability(selectedProjection.relegation_probability)}{" "}
-                  de descenso. Rango de puntos {selectedProjection.p10_points}–
-                  {selectedProjection.p90_points}.
+                  {tr(
+                    `${selectedProjection.team.name}: ${formatProbability(selectedProjection.champion_probability)} de título, ${formatProbability(selectedProjection.top4_probability)} de Top 4 y ${formatProbability(selectedProjection.relegation_probability)} de descenso. Rango de puntos ${selectedProjection.p10_points}–${selectedProjection.p90_points}.`,
+                    `${selectedProjection.team.name}: ${formatProbability(selectedProjection.champion_probability)} title, ${formatProbability(selectedProjection.top4_probability)} Top 4, and ${formatProbability(selectedProjection.relegation_probability)} relegation. Points range ${selectedProjection.p10_points}–${selectedProjection.p90_points}.`
+                  )}
                 </p>
               </div>
             </section>

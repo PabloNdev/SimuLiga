@@ -1,10 +1,15 @@
+"use client";
+
+import { useLocale } from "@/lib/i18n";
+
 export function LoadingState({
-  title = "Simulando temporadas",
+  title,
   note,
 }: {
   title?: string;
   note?: string;
 }) {
+  const { tr } = useLocale();
   return (
     <div className="loading-state" role="status" aria-live="polite">
       <span className="loading-dots" aria-hidden="true">
@@ -12,7 +17,7 @@ export function LoadingState({
         <span />
         <span />
       </span>
-      <strong>{title}</strong>
+      <strong>{title ?? tr("Simulando temporadas", "Simulating seasons")}</strong>
       {note ? <span>{note}</span> : null}
     </div>
   );
@@ -25,13 +30,14 @@ export function ErrorState({
   message: string;
   onRetry?: () => void;
 }) {
+  const { tr } = useLocale();
   return (
     <div className="error-state" role="alert">
-      <strong>No se pudo cargar</strong>
+      <strong>{tr("No se pudo cargar", "Could not load")}</strong>
       <span>{message}</span>
       {onRetry ? (
         <button type="button" className="btn" onClick={onRetry}>
-          Reintentar
+          {tr("Reintentar", "Retry")}
         </button>
       ) : null}
     </div>

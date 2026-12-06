@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getElo } from "@/lib/api";
 import type { EloPayload } from "@/lib/types";
 import { deltaTone, formatElo, formatSignedPoints, formatUpdatedAt } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { EloHistoryPanel, EloVerificationPanel } from "@/components/EloHistory";
 import { EloTimelineChart } from "@/components/EloTimelineChart";
@@ -15,6 +16,7 @@ import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 export function EloSheet() {
+  const { locale, tr } = useLocale();
   const [data, setData] = useState<EloPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,11 @@ export function EloSheet() {
       })
       .catch((caught: unknown) => {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
-        setError(caught instanceof Error ? caught.message : "Error inesperado");
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : tr("Error inesperado", "Unexpected error")
+        );
         setLoading(false);
       });
     return () => controller.abort();
@@ -71,9 +77,10 @@ export function EloSheet() {
       <div className="container">
         <div className="page-head">
           <div>
-            <span className="kicker">Ratings Elo</span>
+            <span className="kicker">{tr("Ratings Elo", "Elo ratings")}</span>
             <h1 className="page-title">
-              La fuerza de cada equipo, <em>en números</em>.
+              {tr("La fuerza de cada equipo, ", "Each team's strength, ")}
+              <em>{tr("en números", "in numbers")}</em>.
             </h1>
           </div>
         </div>
@@ -87,12 +94,23 @@ export function EloSheet() {
       <div className="container">
         <div className="page-head">
           <div>
-            <span className="kicker">Ratings Elo</span>
-            <h1 className="page-title">La fuerza de cada equipo, en números.</h1>
+            <span className="kicker">{tr("Ratings Elo", "Elo ratings")}</span>
+            <h1 className="page-title">
+              {tr(
+                "La fuerza de cada equipo, en números.",
+                "Each team's strength, in numbers."
+              )}
+            </h1>
           </div>
         </div>
         <ErrorState
-          message={error ?? "No se pudieron cargar los ratings Elo."}
+          message={
+            error ??
+            tr(
+              "No se pudieron cargar los ratings Elo.",
+              "Could not load Elo ratings."
+            )
+          }
           onRetry={retry}
         />
       </div>
@@ -108,46 +126,54 @@ export function EloSheet() {
     <div className="container">
       <div className="page-head">
         <div>
-          <span className="kicker">Ratings Elo · LaLiga {data.season}</span>
+          <span className="kicker">
+            {tr("Ratings Elo", "Elo ratings")} · LaLiga {data.season}
+          </span>
           <h1 className="page-title">
-            La fuerza de cada equipo, <em>en números</em>.
+            {tr("La fuerza de cada equipo, ", "Each team's strength, ")}
+            <em>{tr("en números", "in numbers")}</em>.
           </h1>
           <p className="page-sub">
-            El Elo es una puntuación de fuerza que se actualiza partido a
-            partido. Aquí tienes el rating vigente de los {data.teams.length}{" "}
-            equipos, el punto de partida de la temporada y cuánto se ha movido
-            cada uno.
+            {tr(
+              `El Elo es una puntuación de fuerza que se actualiza partido a partido. Aquí tienes el rating vigente de los ${data.teams.length} equipos, el punto de partida de la temporada y cuánto se ha movido cada uno.`,
+              `Elo is a strength rating updated after every match. Here you have the current rating for all ${data.teams.length} teams, their starting point for the season, and how much each has moved.`
+            )}
           </p>
         </div>
         <div className="status-row">
           <span className="chip">
-            Jornada actual <strong>{data.current_matchday}</strong>
+            {tr("Jornada actual", "Current matchday")}{" "}
+            <strong>{data.current_matchday}</strong>
           </span>
           <span className="chip">
-            Jugados <strong>{data.played_matches}</strong> /{" "}
+            {tr("Jugados", "Played")} <strong>{data.played_matches}</strong> /{" "}
             {data.total_matchdays * (data.teams.length / 2)}
           </span>
           <span className="chip chip-accent">
-            {data.demo ? "Demostración" : "Datos reales"}
+            {data.demo
+              ? tr("Demostración", "Demo")
+              : tr("Datos reales", "Real data")}
           </span>
           <span className="chip">
-            Actualizado <strong>{formatUpdatedAt(data.updated_at)}</strong>
+            {tr("Actualizado", "Updated")}{" "}
+            <strong>{formatUpdatedAt(data.updated_at, locale)}</strong>
           </span>
         </div>
       </div>
 
       {data.demo ? (
         <div className="notice" style={{ marginBottom: 18 }}>
-          <strong>Datos de demostración.</strong>
+          <strong>{tr("Datos de demostración.", "Demo data.")}</strong>
           <span>
-            Los ratings parten de las semillas de los clubes y se actualizan con
-            las jornadas simuladas de esta temporada. Al conectar una fuente
-            real, la tabla se reconstruye con resultados auténticos.
+            {tr(
+              "Los ratings parten de las semillas de los clubes y se actualizan con las jornadas simuladas de esta temporada. Al conectar una fuente real, la tabla se reconstruye con resultados auténticos.",
+              "Ratings start from club seeds and update with this season's simulated matchdays. When a real data source is connected, the table is rebuilt from authentic results."
+            )}
           </span>
         </div>
       ) : data.data_note ? (
         <div className="notice" style={{ marginBottom: 18 }}>
-          <strong>Fuente.</strong>
+          <strong>{tr("Fuente.", "Source.")}</strong>
           <span>{data.data_note}</span>
         </div>
       ) : null}
@@ -173,13 +199,19 @@ export function EloSheet() {
       <section className="panel section-gap">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">ELO por equipo</h2>
+            <h2 className="panel-title">
+              {tr("ELO por equipo", "Elo by team")}
+            </h2>
             <span className="panel-note">
-              Ordenado de mayor a menor rating. El inicial es el valor antes de
-              jugar la temporada cargada.
+              {tr(
+                "Ordenado de mayor a menor rating. El inicial es el valor antes de jugar la temporada cargada.",
+                "Sorted from highest to lowest rating. Start is the value before the loaded season begins."
+              )}
             </span>
           </div>
-          <span className="chip">Escala Elo · 400 puntos = 10 a 1</span>
+          <span className="chip">
+            {tr("Escala Elo · 400 puntos = 10 a 1", "Elo scale · 400 points = 10 to 1")}
+          </span>
         </div>
         <div className="panel-body" style={{ paddingTop: 0 }}>
           <div className="table-wrap">
@@ -190,16 +222,23 @@ export function EloSheet() {
                     #
                   </SortableTh>
                   <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
-                    Equipo
+                    {tr("Equipo", "Team")}
                   </SortableTh>
                   <SortableTh column="scale" sort={sort} onSort={toggleSort} className="optional">
-                    Escala
+                    {tr("Escala", "Scale")}
                   </SortableTh>
                   <SortableTh
                     column="elo"
                     sort={sort}
                     onSort={toggleSort}
-                    suffix={<InfoTip text="Rating vigente: el que usan los modelos para calcular probabilidades." />}
+                    suffix={
+                      <InfoTip
+                        text={tr(
+                          "Rating vigente: el que usan los modelos para calcular probabilidades.",
+                          "Current rating: used by the models to compute probabilities."
+                        )}
+                      />
+                    }
                   >
                     ELO
                   </SortableTh>
@@ -208,15 +247,29 @@ export function EloSheet() {
                     sort={sort}
                     onSort={toggleSort}
                     className="optional"
-                    suffix={<InfoTip text="Rating al empezar la temporada cargada, antes de sus partidos." />}
+                    suffix={
+                      <InfoTip
+                        text={tr(
+                          "Rating al empezar la temporada cargada, antes de sus partidos.",
+                          "Rating at the start of the loaded season, before its matches."
+                        )}
+                      />
+                    }
                   >
-                    Inicial
+                    {tr("Inicial", "Start")}
                   </SortableTh>
                   <SortableTh
                     column="delta"
                     sort={sort}
                     onSort={toggleSort}
-                    suffix={<InfoTip text="Diferencia entre el ELO actual y el inicial de la temporada." />}
+                    suffix={
+                      <InfoTip
+                        text={tr(
+                          "Diferencia entre el ELO actual y el inicial de la temporada.",
+                          "Difference between current Elo and season start."
+                        )}
+                      />
+                    }
                   >
                     Δ
                   </SortableTh>
@@ -225,9 +278,16 @@ export function EloSheet() {
                     sort={sort}
                     onSort={toggleSort}
                     className="optional"
-                    suffix={<InfoTip text="Partidos de esta temporada ya contabilizados en el rating." />}
+                    suffix={
+                      <InfoTip
+                        text={tr(
+                          "Partidos de esta temporada ya contabilizados en el rating.",
+                          "Matches this season already factored into the rating."
+                        )}
+                      />
+                    }
                   >
-                    PJ
+                    {tr("PJ", "MP")}
                   </SortableTh>
                 </tr>
               </thead>
@@ -254,7 +314,10 @@ export function EloSheet() {
                           <ProbabilityBar
                             value={relative}
                             tone="accent"
-                            label={`${team.name} respecto al resto`}
+                            label={tr(
+                              `${team.name} respecto al resto`,
+                              `${team.name} relative to the league`
+                            )}
                           />
                         </span>
                       </td>
@@ -282,111 +345,134 @@ export function EloSheet() {
       <div className="method section-gap">
         <div className="method-grid">
           <section className="panel method-card">
-            <h2>1 · De dónde sale el rating</h2>
+            <h2>{tr("1 · De dónde sale el rating", "1 · Where the rating comes from")}</h2>
             {data.demo ? (
               <>
                 <p>
-                  Cada club arranca con una semilla de fuerza propia. Después se
-                  aplican, jornada a jornada, los resultados ya disputados de la
-                  temporada cargada. El ELO inicial de la tabla es el valor antes
-                  de esa primera jornada; el actual incorpora los partidos
-                  jugados que aparecen en PJ.
+                  {tr(
+                    "Cada club arranca con una semilla de fuerza propia. Después se aplican, jornada a jornada, los resultados ya disputados de la temporada cargada. El ELO inicial de la tabla es el valor antes de esa primera jornada; el actual incorpora los partidos jugados que aparecen en PJ.",
+                    "Each club starts with its own strength seed. Then the completed matchdays of the loaded season are applied one by one. Start Elo is the value before matchday 1; current Elo includes the played matches shown under MP."
+                  )}
                 </p>
               </>
             ) : (
               <>
                 <p>
-                  Los ratings se reconstruyen desde cero: todos los equipos parten
-                  de {formatElo(params.start_rating)} y se aplican los partidos del
-                  histórico 2020–2024 (cinco temporadas) con la misma fórmula de
-                  actualización.
+                  {tr(
+                    `Los ratings se reconstruyen desde cero: todos los equipos parten de ${formatElo(params.start_rating)} y se aplican los partidos del histórico 2020–2024 (cinco temporadas) con la misma fórmula de actualización.`,
+                    `Ratings are rebuilt from scratch: all teams start at ${formatElo(params.start_rating)} and matches from the 2020–2024 history (five seasons) are applied with the same update formula.`
+                  )}
                 </p>
                 <p>
-                  Ese rating final es la semilla de la temporada anterior
-                  (2025/26), que se reaplica completa:{" "}
-                  {data.verification.matches_applied}/{data.verification.matches_total}{" "}
-                  partidos, incluidos los de Girona, Mallorca y Oviedo. Los{" "}
-                  {data.verification.matches_without_score} encuentros sin marcador
-                  en OpenFootball se rellenan con football-data.co.uk.
+                  {tr(
+                    `Ese rating final es la semilla de la temporada anterior (2025/26), que se reaplica completa: ${data.verification.matches_applied}/${data.verification.matches_total} partidos, incluidos los de Girona, Mallorca y Oviedo. Los ${data.verification.matches_without_score} encuentros sin marcador en OpenFootball se rellenan con football-data.co.uk.`,
+                    `That final rating seeds the previous season (2025/26), which is replayed in full: ${data.verification.matches_applied}/${data.verification.matches_total} matches, including Girona, Mallorca, and Oviedo. The ${data.verification.matches_without_score} fixtures missing scores in OpenFootball are backfilled from football-data.co.uk.`
+                  )}
                 </p>
                 {data.verification.promoted_baseline_2025 != null &&
                 data.verification.promoted_baseline_2026 != null ? (
                   <p>
-                    Los equipos que no jugaron la temporada anterior entran con la
-                    media de los tres descendidos:{" "}
-                    {data.verification.promoted_baseline_2025.toFixed(1)} en
-                    2025/26 y{" "}
-                    {data.verification.promoted_baseline_2026.toFixed(1)} en
-                    2026/27.
+                    {tr(
+                      `Los equipos que no jugaron la temporada anterior entran con la media de los tres descendidos: ${data.verification.promoted_baseline_2025.toFixed(1)} en 2025/26 y ${data.verification.promoted_baseline_2026.toFixed(1)} en 2026/27.`,
+                      `Teams that did not play the previous season enter with the average rating of the three relegated sides: ${data.verification.promoted_baseline_2025.toFixed(1)} in 2025/26 and ${data.verification.promoted_baseline_2026.toFixed(1)} in 2026/27.`
+                    )}
                   </p>
                 ) : null}
                 <p>
-                  El resultado es el ELO inicial de la temporada cargada. Por
-                  último se aplican las jornadas ya disputadas de {data.season}.
+                  {tr(
+                    `El resultado es el ELO inicial de la temporada cargada. Por último se aplican las jornadas ya disputadas de ${data.season}.`,
+                    `The result is the starting Elo for the loaded season. Finally, the completed matchdays of ${data.season} are applied.`
+                  )}
                 </p>
               </>
             )}
             <div className="method-note">
-              El ELO no es una probabilidad: es una escala relativa. La
-              diferencia entre dos equipos es lo que alimenta el modelo, no el
-              número absoluto.
+              {tr(
+                "El ELO no es una probabilidad: es una escala relativa. La diferencia entre dos equipos es lo que alimenta el modelo, no el número absoluto.",
+                "Elo is not a probability: it is a relative scale. The difference between two teams is what feeds the model, not the absolute number."
+              )}
             </div>
           </section>
 
           <section className="panel method-card">
-            <h2>2 · Cómo se actualiza</h2>
-            <h3>Expectativa de victoria</h3>
-            <pre className="formula">{`E_local = 1 / (1 + 10^(-((Elo_local + ${params.home_advantage}) - Elo_visitante)/${params.elo_scale}))`}</pre>
-            <h3>Cambio tras el partido</h3>
-            <pre className="formula">{`ΔElo = ${params.k} · multiplicador_margen · (resultado − E_local)
-
-resultado: 1 victoria · 0,5 empate · 0 derrota`}</pre>
-            <h3>Multiplicador por margen</h3>
-            <pre className="formula">{`margen 0–1  → ×1,0
-margen 2    → ×1,5
-margen ≥3   → ×(11 + margen) / 8`}</pre>
+            <h2>{tr("2 · Cómo se actualiza", "2 · How it updates")}</h2>
+            <h3>{tr("Expectativa de victoria", "Win expectation")}</h3>
+            <pre className="formula">
+              {tr(
+                `E_local = 1 / (1 + 10^(-((Elo_local + ${params.home_advantage}) - Elo_visitante)/${params.elo_scale}))`,
+                `E_home = 1 / (1 + 10^(-((Elo_home + ${params.home_advantage}) - Elo_away)/${params.elo_scale}))`
+              )}
+            </pre>
+            <h3>{tr("Cambio tras el partido", "Post-match change")}</h3>
+            <pre className="formula">
+              {tr(
+                `ΔElo = ${params.k} · multiplicador_margen · (resultado − E_local)\n\nresultado: 1 victoria · 0,5 empate · 0 derrota`,
+                `ΔElo = ${params.k} · margin_multiplier · (result − E_home)\n\nresult: 1 win · 0.5 draw · 0 loss`
+              )}
+            </pre>
+            <h3>{tr("Multiplicador por margen", "Margin multiplier")}</h3>
+            <pre className="formula">
+              {tr(
+                `margen 0–1  → ×1,0\nmargen 2    → ×1,5\nmargen ≥3   → ×(11 + margen) / 8`,
+                `margin 0–1  → ×1.0\nmargin 2    → ×1.5\nmargin ≥3   → ×(11 + margin) / 8`
+              )}
+            </pre>
             <p>
-              Un resultado inesperado mueve más el rating que uno previsto, y una
-              goleada más que un triunfo ajustado. Los puntos que gana un equipo
-              los pierde el rival: el total se conserva.
+              {tr(
+                "Un resultado inesperado mueve más el rating que uno previsto, y una goleada más que un triunfo ajustado. Los puntos que gana un equipo los pierde el rival: el total se conserva.",
+                "An upset moves the rating more than an expected result, and a blowout more than a narrow win. Points gained by one team are lost by the opponent: the total is conserved."
+              )}
             </p>
           </section>
         </div>
 
         <section className="panel method-card">
-          <h2>3 · Cómo leer la tabla</h2>
+          <h2>{tr("3 · Cómo leer la tabla", "3 · How to read the table")}</h2>
           <ul>
             <li>
-              <strong>ELO</strong>: rating vigente. Es el que se usa para estimar
-              los partidos pendientes y proyectar la temporada.
+              <strong>ELO</strong>:{" "}
+              {tr(
+                "rating vigente. Es el que se usa para estimar los partidos pendientes y proyectar la temporada.",
+                "current rating. Used to estimate remaining matches and project the season."
+              )}
             </li>
             <li>
-              <strong>Inicial</strong>: rating al comienzo de {data.season}. Sirve
-              para separar la fuerza heredada de lo conseguido este año.
+              <strong>{tr("Inicial", "Start")}</strong>:{" "}
+              {tr(
+                `rating al comienzo de ${data.season}. Sirve para separar la fuerza heredada de lo conseguido este año.`,
+                `rating at the start of ${data.season}. Separates inherited strength from this season's performance.`
+              )}
             </li>
             <li>
-              <strong>Δ</strong>: variación acumulada. En verde si el equipo ha
-              ganado fuerza; en rojo si la ha perdido.
+              <strong>Δ</strong>:{" "}
+              {tr(
+                "variación acumulada. En verde si el equipo ha ganado fuerza; en rojo si la ha perdido.",
+                "cumulative change. Green if the team has gained strength; red if it has lost strength."
+              )}
             </li>
             <li>
-              <strong>PJ</strong>: partidos de la temporada que ya han movido el
-              rating.
+              <strong>{tr("PJ", "MP")}</strong>:{" "}
+              {tr(
+                "partidos de la temporada que ya han movido el rating.",
+                "season matches that have already updated the rating."
+              )}
             </li>
           </ul>
           <p style={{ marginTop: 14 }}>
-            Para traducir el rating a probabilidades, SimuLiga combina la
-            diferencia de ELO con la ventaja de casa y el modelo Davidson. Puedes
-            ver el detalle en la página de método.
+            {tr(
+              "Para traducir el rating a probabilidades, SimuLiga combina la diferencia de ELO con la ventaja de casa y el modelo Davidson. Puedes ver el detalle en la página de método.",
+              "To translate ratings into probabilities, SimuLiga combines the Elo difference with home advantage and the Davidson model. See full details on the methodology page."
+            )}
           </p>
           <div className="page-actions">
             <Link href="/historico" className="link-arrow">
-              Ver el ELO desde 1950
+              {tr("Ver el ELO desde 1950", "View Elo since 1950")}
             </Link>
             <Link href="/metodologia" className="link-arrow">
-              Ver el método completo
+              {tr("Ver el método completo", "Read the full methodology")}
             </Link>
             <Link href="/" className="link-arrow">
-              Volver al panel
+              {tr("Volver al panel", "Back to dashboard")}
             </Link>
           </div>
         </section>

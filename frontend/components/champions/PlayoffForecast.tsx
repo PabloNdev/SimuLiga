@@ -14,6 +14,7 @@ import {
 import type { ChampionsProjectionPayload } from "@/lib/champions-types";
 import type { Mode } from "@/lib/types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { ErrorState, LoadingState } from "@/components/States";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
@@ -29,6 +30,8 @@ import { PlayoffBracket } from "@/components/champions/PlayoffBracket";
 const SIMULATION_MODE: Mode = "1x2";
 
 export function PlayoffForecast() {
+  const { locale, tr } = useLocale();
+  const numberLocale = locale === "en" ? "en-US" : "es-ES";
   const [projection, setProjection] =
     useState<ChampionsProjectionPayload | null>(null);
   const [sims, setSims] = useState<number>(DEFAULT_SIMS);
@@ -65,8 +68,14 @@ export function PlayoffForecast() {
       });
       setJobMessage(
         STATIC_DATA
-          ? `Simulando ${nextSims.toLocaleString("es-ES")} eliminatorias en tu navegador…`
-          : `Simulando ${nextSims.toLocaleString("es-ES")} eliminatorias en el servidor…`,
+          ? tr(
+              `Simulando ${nextSims.toLocaleString("es-ES")} eliminatorias en tu navegador…`,
+              `Simulating ${nextSims.toLocaleString("en-US")} play-off ties in your browser…`,
+            )
+          : tr(
+              `Simulando ${nextSims.toLocaleString("es-ES")} eliminatorias en el servidor…`,
+              `Simulating ${nextSims.toLocaleString("en-US")} play-off ties on the server…`,
+            ),
       );
     } else {
       setJobProgress(null);
@@ -85,7 +94,7 @@ export function PlayoffForecast() {
     abortRef.current = null;
     setSimulating(false);
     setJobProgress(null);
-    setJobMessage("Simulación cancelada.");
+    setJobMessage(tr("Simulación cancelada.", "Simulation cancelled."));
     if (sims !== previousSimsRef.current) {
       setSims(previousSimsRef.current);
     }
@@ -116,7 +125,10 @@ export function PlayoffForecast() {
         setJobProgress(null);
         if (showProgress) {
           setJobMessage(
-            `Listo: ${payload.n_sims.toLocaleString("es-ES")} simulaciones en ${payload.elapsed_seconds.toFixed(2)} s.`,
+            tr(
+              `Listo: ${payload.n_sims.toLocaleString("es-ES")} simulaciones en ${payload.elapsed_seconds.toFixed(2)} s.`,
+              `Done: ${payload.n_sims.toLocaleString("en-US")} simulations in ${payload.elapsed_seconds.toFixed(2)} s.`,
+            ),
           );
         }
       })
@@ -125,7 +137,9 @@ export function PlayoffForecast() {
         setSimulating(false);
         setJobProgress(null);
         const message =
-          caught instanceof Error ? caught.message : "Error inesperado";
+          caught instanceof Error
+            ? caught.message
+            : tr("Error inesperado", "Unexpected error");
         if (projection) {
           setJobMessage(message);
         } else {
@@ -149,8 +163,11 @@ export function PlayoffForecast() {
     return (
       <div className="container">
         <LoadingState
-          title="Simulando el playoff"
-          note="Cruzando posiciones 9-24 y resolviendo las eliminatorias."
+          title={tr("Simulando el playoff", "Simulating play-offs")}
+          note={tr(
+            "Cruzando posiciones 9-24 y resolviendo las eliminatorias.",
+            "Pairing positions 9–24 and resolving two-legged ties.",
+          )}
         />
       </div>
     );
@@ -165,23 +182,34 @@ export function PlayoffForecast() {
     <div className="container">
       <div className="page-head">
         <div>
-          <span className="kicker">Previsión · playoff 9-24</span>
+          <span className="kicker">
+            {tr("Previsión · playoff 9-24", "Forecast · play-offs 9–24")}
+          </span>
           <h1 className="page-title">
-            El camino a <em>octavos</em>.
+            {tr("El camino a", "The road to the")}{" "}
+            <em>{tr("octavos", "Round of 16")}</em>.
           </h1>
           <p className="page-sub">
-            Los puestos 9-24 juegan una eliminatoria a dos partidos. El mejor
-            clasificado cierra en casa. Sin goles fuera: si persiste el empate,
-            prórroga y penaltis.
+            {tr(
+              "Los puestos 9-24 juegan una eliminatoria a dos partidos. El mejor clasificado cierra en casa. Sin goles fuera: si persiste el empate, prórroga y penaltis.",
+              "Positions 9–24 play a two-legged knockout tie. The higher-ranked team hosts the second leg. No away-goals rule: if still tied, extra time and penalties.",
+            )}
           </p>
         </div>
         <span className="chip">
-          {projection.n_sims.toLocaleString("es-ES")} simulaciones
+          {projection.n_sims.toLocaleString(numberLocale)}{" "}
+          {tr("simulaciones", "simulations")}
         </span>
       </div>
 
-      <div className="controls" role="toolbar" aria-label="Controles de playoff">
-        <span className="controls-label">Simulaciones</span>
+      <div
+        className="controls"
+        role="toolbar"
+        aria-label={tr("Controles de playoff", "Play-offs controls")}
+      >
+        <span className="controls-label">
+          {tr("Simulaciones", "Simulations")}
+        </span>
         <SimSizeControl
           id="playoff-sim-size"
           value={sims}
@@ -203,13 +231,17 @@ export function PlayoffForecast() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Llaves 9-24 y octavos</h2>
+            <h2 className="panel-title">
+              {tr("Llaves 9-24 y octavos", "9–24 bracket & Round of 16")}
+            </h2>
             <span className="panel-note">
-              Cada eliminatoria y el cruce proyectado del cabeza de serie que le
-              toca en octavos.
+              {tr(
+                "Cada eliminatoria y el cruce proyectado del cabeza de serie que le toca en octavos.",
+                "Each play-off tie and the projected Round of 16 matchup against its paired seed.",
+              )}
             </span>
           </div>
-          <span className="chip">Ida y vuelta</span>
+          <span className="chip">{tr("Ida y vuelta", "Two legs")}</span>
         </div>
         <div className="panel-body">
           <PlayoffBracket projection={projection} />
@@ -220,10 +252,14 @@ export function PlayoffForecast() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Probabilidad de avanzar</h2>
+              <h2 className="panel-title">
+                {tr("Probabilidad de avanzar", "Probability of advancing")}
+              </h2>
               <span className="panel-note">
-                Primero la probabilidad de jugar el playoff y después la de
-                ganarlo.
+                {tr(
+                  "Primero la probabilidad de jugar el playoff y después la de ganarlo.",
+                  "First the probability of reaching the play-offs, then winning the tie.",
+                )}
               </span>
             </div>
           </div>
@@ -233,19 +269,19 @@ export function PlayoffForecast() {
                 <thead>
                   <tr>
                     <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
-                      Equipo
+                      {tr("Equipo", "Team")}
                     </SortableTh>
                     <SortableTh column="playoff" sort={sort} onSort={toggleSort}>
-                      Jugar playoff
+                      {tr("Jugar playoff", "Play-offs")}
                     </SortableTh>
                     <SortableTh column="playoff_win" sort={sort} onSort={toggleSort}>
-                      Ganar playoff
+                      {tr("Ganar playoff", "Win play-off")}
                     </SortableTh>
                     <SortableTh column="round_of_16" sort={sort} onSort={toggleSort}>
-                      Octavos
+                      {tr("Octavos", "Round of 16")}
                     </SortableTh>
                     <SortableTh column="opponent" sort={sort} onSort={toggleSort}>
-                      Rival más probable
+                      {tr("Rival más probable", "Most likely opponent")}
                     </SortableTh>
                   </tr>
                 </thead>
@@ -334,10 +370,14 @@ export function PlayoffForecast() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Emparejamientos más probables</h2>
+              <h2 className="panel-title">
+                {tr("Emparejamientos más probables", "Most likely matchups")}
+              </h2>
               <span className="panel-note">
-                Combinaciones de mejor y peor clasificado que más veces aparecen
-                en las simulaciones.
+                {tr(
+                  "Combinaciones de mejor y peor clasificado que más veces aparecen en las simulaciones.",
+                  "Higher- vs lower-ranked pairings that appear most frequently across simulations.",
+                )}
               </span>
             </div>
           </div>
@@ -361,7 +401,10 @@ export function PlayoffForecast() {
             ))}
             {projection.playoff.matchups.length === 0 ? (
               <p className="muted">
-                No hay emparejamientos con probabilidad suficiente.
+                {tr(
+                  "No hay emparejamientos con probabilidad suficiente.",
+                  "No matchups with sufficient probability.",
+                )}
               </p>
             ) : null}
           </div>
@@ -370,16 +413,18 @@ export function PlayoffForecast() {
 
       <div className="section-gap">
         <section className="panel method-card">
-          <h2>Cómo se resuelve</h2>
+          <h2>{tr("Cómo se resuelve", "How ties are decided")}</h2>
           <p>
-            Cada eliminatoria se juega a dos partidos. El equipo mejor
-            clasificado recibe en la vuelta. Si el agregado queda empatado, se
-            simulan 30 minutos de prórroga con los goles esperados reducidos a un
-            tercio; si sigue el empate, los penaltis se resuelven al 50%.
+            {tr(
+              "Cada eliminatoria se juega a dos partidos. El equipo mejor clasificado recibe en la vuelta. Si el agregado queda empatado, se simulan 30 minutos de prórroga con los goles esperados reducidos a un tercio; si sigue el empate, los penaltis se resuelven al 50%.",
+              "Each tie is played over two legs, with the higher-ranked team hosting the second leg. If aggregate scores are level, 30 minutes of extra time are simulated with expected goals reduced to one third; if still tied, penalties are decided 50/50.",
+            )}
           </p>
           <p>
-            La probabilidad de octavos de cada equipo es la de acabar entre los
-            ocho primeros más la de jugar el playoff y ganarlo.
+            {tr(
+              "La probabilidad de octavos de cada equipo es la de acabar entre los ocho primeros más la de jugar el playoff y ganarlo.",
+              "Each team's Round of 16 probability is the probability of finishing in the top 8 plus the probability of playing and winning the knockout play-off.",
+            )}
           </p>
         </section>
       </div>

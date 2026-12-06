@@ -1,9 +1,13 @@
+"use client";
+
 import type { TeamProjection } from "@/lib/types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
 import { TeamCrest } from "@/components/TeamCrest";
 
 export function TitleRace({ teams }: { teams: TeamProjection[] }) {
+  const { tr } = useLocale();
   const ranked = [...teams]
     .sort((a, b) => b.champion_probability - a.champion_probability)
     .slice(0, 6);
@@ -11,8 +15,8 @@ export function TitleRace({ teams }: { teams: TeamProjection[] }) {
   return (
     <section className="panel side-panel">
       <div className="side-title">
-        <h3>Carrera por el título</h3>
-        <span>Campeón</span>
+        <h3>{tr("Carrera por el título", "Title race")}</h3>
+        <span>{tr("Campeón", "Champion")}</span>
       </div>
       <div className="race-list">
         {ranked.map((team) => (
@@ -24,7 +28,10 @@ export function TitleRace({ teams }: { teams: TeamProjection[] }) {
                 value={team.champion_probability}
                 color={team.team.color}
                 tone="team"
-                label={`${team.team.name} campeón`}
+                label={tr(
+                  `${team.team.name} campeón`,
+                  `${team.team.name} champion`
+                )}
               />
             </div>
             <strong>{formatProbability(team.champion_probability)}</strong>

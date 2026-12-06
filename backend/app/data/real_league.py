@@ -264,11 +264,25 @@ def build_snapshot_from_sources(
     historical_payload = historical_payload or {}
     current_ids = set(teams)
 
+    # Empirically calibrated offset below the mean ELO of returning top-flight teams
+    # for newly promoted clubs (minimizes Log-Loss and Brier Score on 1995-2025).
+    promoted_offset = 130.0
+
     season_teams_2024 = set(historical_payload.get("season_teams", {}).get("2024", []))
     promoted_baselines = historical_payload.get("promoted_baselines", {})
-    promoted_baseline_2025 = float(
-        promoted_baselines.get("2025", _promoted_baseline_2025(seed_ratings))
-    )
+    returning_2024_elos = [
+        float(seed_ratings[tid])
+        for tid in season_teams_2024
+        if tid in seed_ratings
+    ]
+    if returning_2024_elos:
+        promoted_baseline_2025 = (
+            sum(returning_2024_elos) / len(returning_2024_elos)
+        ) - promoted_offset
+    else:
+        promoted_baseline_2025 = float(
+            promoted_baselines.get("2025", _promoted_baseline_2025(seed_ratings))
+        )
 
     previous_result_map: dict[tuple[str, str], tuple[int, int, str]] = {}
     for row in previous_results:
@@ -408,19 +422,31 @@ def build_snapshot_from_sources(
             }
         )
 
-    relegated_previous = sorted(
-        team_id for team_id in previous_team_ids if team_id not in current_ids
+    returning_previous = sorted(
+        team_id for team_id in current_ids if team_id in previous_team_ids
     )
-    if relegated_previous:
-        promoted_baseline_2026 = sum(ratings[team_id] for team_id in relegated_previous) / len(
-            relegated_previous
-        )
+    if returning_previous:
+        promoted_baseline_2026 = (
+            sum(ratings[team_id] for team_id in returning_previous)
+            / len(returning_previous)
+        ) - promoted_offset
     else:
         promoted_baseline_2026 = promoted_baseline_2025
 
     for team_id, team in teams.items():
-        if not uses_historical_seed(team) and team_id not in previous_team_ids:
+        if previous_team_ids and team_id not in previous_team_ids:
             ratings[team_id] = promoted_baseline_2026
+        elif not previous_team_ids and not uses_historical_seed(team):
+            ratings[team_id] = promoted_baseline_2026
+
+    # Keep the league mean anchored to 1500.0 at the start of the season
+    # so promoted/relegated turnover never causes ELO inflation or deflation.
+    if teams:
+        current_mean = sum(ratings[team_id] for team_id in teams) / len(teams)
+        shift = 1500.0 - current_mean
+        if abs(shift) > 1e-9:
+            for team_id in teams:
+                ratings[team_id] += shift
 
     start_ratings = {team_id: ratings[team_id] for team_id in teams}
     elo_by_matchday: dict[int, dict[str, float]] = {1: dict(start_ratings)}

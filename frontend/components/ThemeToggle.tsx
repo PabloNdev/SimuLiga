@@ -1,6 +1,10 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n";
+
 export function ThemeToggle() {
+  const { tr } = useLocale();
+
   function toggle() {
     const root = document.documentElement;
     const current = root.dataset.theme;
@@ -18,8 +22,11 @@ export function ThemeToggle() {
       type="button"
       className="theme-toggle"
       onClick={toggle}
-      aria-label="Cambiar entre tema claro y oscuro"
-      title="Cambiar tema"
+      aria-label={tr(
+        "Cambiar entre tema claro y oscuro",
+        "Toggle light and dark theme"
+      )}
+      title={tr("Cambiar tema", "Toggle theme")}
     >
       <span aria-hidden="true">◐</span>
     </button>

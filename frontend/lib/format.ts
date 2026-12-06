@@ -26,10 +26,13 @@ export function formatElo(value: number): string {
   return Math.round(value).toString();
 }
 
-export function formatUpdatedAt(value: string): string {
+export function formatUpdatedAt(
+  value: string,
+  locale: "es" | "en" = "es"
+): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "es-ES", {
     day: "2-digit",
     month: "short",
     year: "numeric",

@@ -5,6 +5,7 @@ import type {
   ChampionsMatchItem,
   ChampionsStanding,
 } from "@/lib/champions-types";
+import { useLocale } from "@/lib/i18n";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
@@ -32,11 +33,14 @@ function resultClass(result: PotResult): string {
   return "is-pending";
 }
 
-function resultLabel(result: PotResult): string {
-  if (result === "win") return "Victoria";
-  if (result === "draw") return "Empate";
-  if (result === "loss") return "Derrota";
-  return "Pendiente";
+function resultLabel(
+  result: PotResult,
+  tr: (es: string, en: string) => string,
+): string {
+  if (result === "win") return tr("Victoria", "Win");
+  if (result === "draw") return tr("Empate", "Draw");
+  if (result === "loss") return tr("Derrota", "Loss");
+  return tr("Pendiente", "Pending");
 }
 
 function opponentGroups(
@@ -82,6 +86,7 @@ export function LeaguePhaseTable({
   standings: ChampionsStanding[];
   matches: ChampionsMatchItem[];
 }) {
+  const { tr } = useLocale();
   const matchesByTeam = useMemo(() => {
     const map = new Map<string, ChampionsMatchItem[]>();
     for (const match of matches) {
@@ -148,37 +153,40 @@ export function LeaguePhaseTable({
               #
             </SortableTh>
             <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
-              Equipo
+              {tr("Equipo", "Team")}
             </SortableTh>
             <SortableTh
               column="pot"
               sort={sort}
               onSort={toggleSort}
               initialDirection="asc"
-              title="Resultados contra los bombos 1 a 4"
+              title={tr(
+                "Resultados contra los bombos 1 a 4",
+                "Results against pots 1 to 4",
+              )}
             >
-              Bombos
+              {tr("Bombos", "Pots")}
             </SortableTh>
             <SortableTh column="played" sort={sort} onSort={toggleSort}>
-              PJ
+              {tr("PJ", "MP")}
             </SortableTh>
             <SortableTh column="won" sort={sort} onSort={toggleSort}>
-              G
+              {tr("G", "W")}
             </SortableTh>
             <SortableTh column="drawn" sort={sort} onSort={toggleSort}>
-              E
+              {tr("E", "D")}
             </SortableTh>
             <SortableTh column="lost" sort={sort} onSort={toggleSort}>
-              P
+              {tr("P", "L")}
             </SortableTh>
             <SortableTh column="gf" sort={sort} onSort={toggleSort}>
               GF
             </SortableTh>
             <SortableTh column="ga" sort={sort} onSort={toggleSort}>
-              GC
+              {tr("GC", "GA")}
             </SortableTh>
             <SortableTh column="gd" sort={sort} onSort={toggleSort}>
-              DG
+              {tr("DG", "GD")}
             </SortableTh>
             <SortableTh column="points" sort={sort} onSort={toggleSort}>
               Pts
@@ -198,19 +206,24 @@ export function LeaguePhaseTable({
                   <div className="pot-grid">
                     {[1, 2, 3, 4].map((pot) => (
                       <div className="pot-group" key={pot}>
-                        <span className="pot-label">B{pot}</span>
+                        <span className="pot-label">
+                          {tr(`B${pot}`, `P${pot}`)}
+                        </span>
                         <span className="pot-squares">
                           {[0, 1].map((index) => {
                             const opponent = groups[pot][index];
+                            const potPrefix = tr(`B${pot}`, `P${pot}`);
                             const label = opponent
-                              ? `B${pot} · ${opponent.name} · ${
-                                  opponent.home ? "Local" : "Visitante"
-                                } · ${resultLabel(opponent.result)}${
+                              ? `${potPrefix} · ${opponent.name} · ${
+                                  opponent.home
+                                    ? tr("Local", "Home")
+                                    : tr("Visitante", "Away")
+                                } · ${resultLabel(opponent.result, tr)}${
                                   opponent.result && opponent.score
                                     ? ` (${opponent.score[0]}–${opponent.score[1]})`
                                     : ""
                                 }`
-                              : `B${pot} · Sin rival asignado`;
+                              : `${potPrefix} · ${tr("Sin rival asignado", "No opponent assigned")}`;
                             return (
                               <span
                                 key={`${pot}-${index}`}
@@ -247,25 +260,28 @@ export function LeaguePhaseTable({
       </table>
       <div className="champions-legend">
         <span>
-          <i className="zone-dot zone-dot-direct" /> 1-8 · octavos
+          <i className="zone-dot zone-dot-direct" /> 1-8 ·{" "}
+          {tr("octavos", "Round of 16")}
         </span>
         <span>
-          <i className="zone-dot zone-dot-playoff" /> 9-24 · playoff
+          <i className="zone-dot zone-dot-playoff" /> 9-24 ·{" "}
+          {tr("playoff", "play-offs")}
         </span>
         <span>
-          <i className="zone-dot zone-dot-out" /> 25-36 · eliminado
+          <i className="zone-dot zone-dot-out" /> 25-36 ·{" "}
+          {tr("eliminado", "eliminated")}
         </span>
         <span>
-          <i className="pot-dot pot-dot-win" /> victoria
+          <i className="pot-dot pot-dot-win" /> {tr("victoria", "win")}
         </span>
         <span>
-          <i className="pot-dot pot-dot-draw" /> empate
+          <i className="pot-dot pot-dot-draw" /> {tr("empate", "draw")}
         </span>
         <span>
-          <i className="pot-dot pot-dot-loss" /> derrota
+          <i className="pot-dot pot-dot-loss" /> {tr("derrota", "loss")}
         </span>
         <span>
-          <i className="pot-dot pot-dot-pending" /> pendiente
+          <i className="pot-dot pot-dot-pending" /> {tr("pendiente", "pending")}
         </span>
       </div>
     </div>

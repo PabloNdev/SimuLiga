@@ -1,6 +1,9 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import type { TeamProjection } from "@/lib/types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
 import { TeamCrest } from "@/components/TeamCrest";
 import { useChartHover } from "@/lib/use-chart-hover";
@@ -18,6 +21,7 @@ export function PointsDistribution({
   selectedTeam: string;
   onSelect: (teamId: string) => void;
 }) {
+  const { tr } = useLocale();
   const selected =
     teams.find((team) => team.team.id === selectedTeam) ?? teams[0];
   const histogram = selected.points_histogram;
@@ -66,11 +70,14 @@ export function PointsDistribution({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Distribución de puntos</h2>
+          <h2 className="panel-title">
+            {tr("Distribución de puntos", "Points distribution")}
+          </h2>
           <span className="panel-note">
-            Elige un equipo para ver dónde suele terminar. La banda clara
-            concentra el 80% central de las simulaciones. Pasa el cursor por una
-            barra para ver su probabilidad.
+            {tr(
+              "Elige un equipo para ver dónde suele terminar. La banda clara concentra el 80% central de las simulaciones. Pasa el cursor por una barra para ver su probabilidad.",
+              "Pick a team to see where it usually finishes. The shaded band covers the middle 80% of simulations. Hover over a bar to see its probability."
+            )}
           </span>
         </div>
         <span className="chip">
@@ -78,7 +85,11 @@ export function PointsDistribution({
         </span>
       </div>
       <div className="panel-body">
-        <div className="team-picker" role="group" aria-label="Elegir equipo">
+        <div
+          className="team-picker"
+          role="group"
+          aria-label={tr("Elegir equipo", "Select team")}
+        >
           {teams.map((team) => (
             <button
               key={team.team.id}
@@ -105,7 +116,10 @@ export function PointsDistribution({
               className="distribution-chart"
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
               role="img"
-              aria-label={`Distribución de puntos de ${selected.team.name}: mediana ${selected.median_points}, rango ${selected.p10_points} a ${selected.p90_points}`}
+              aria-label={tr(
+                `Distribución de puntos de ${selected.team.name}: mediana ${selected.median_points}, rango ${selected.p10_points} a ${selected.p90_points}`,
+                `Points distribution for ${selected.team.name}: median ${selected.median_points}, range ${selected.p10_points} to ${selected.p90_points}`
+              )}
             >
             <rect
               x={bandStart}
@@ -152,7 +166,7 @@ export function PointsDistribution({
               className="median-line"
             />
             <text x={medianX + 4} y={MARGIN.top + 9}>
-              mediana {selected.median_points}
+              {tr("mediana", "median")} {selected.median_points}
             </text>
             <line
               x1={MARGIN.left}
@@ -175,7 +189,7 @@ export function PointsDistribution({
           </svg>
             {hover ? (
               <ChartTooltip
-                title={`${hover.index} puntos`}
+                title={tr(`${hover.index} puntos`, `${hover.index} points`)}
                 entries={hoverEntries}
                 left={hover.left}
                 top={tooltipTop(hover.top, hover.height, hoverEntries.length)}
@@ -186,25 +200,30 @@ export function PointsDistribution({
 
           <div className="team-summary">
             <div className="summary-line">
-              <span>Puntos esperados</span>
+              <span>{tr("Puntos esperados", "Expected points")}</span>
               <strong>{selected.expected_points.toFixed(1)}</strong>
             </div>
             <div className="summary-line">
-              <span>Rango probable</span>
+              <span>{tr("Rango probable", "Likely range")}</span>
               <strong>
                 {selected.p10_points}–{selected.p90_points}
               </strong>
             </div>
             <div className="summary-line">
-              <span>Posición esperada</span>
+              <span>{tr("Posición esperada", "Expected position")}</span>
               <strong>{selected.expected_position.toFixed(1)}</strong>
             </div>
             <div className="summary-line">
-              <span>Posición más probable</span>
-              <strong>{selected.most_likely_position}.º</strong>
+              <span>{tr("Posición más probable", "Most likely position")}</span>
+              <strong>
+                {tr(
+                  `${selected.most_likely_position}.º`,
+                  `#${selected.most_likely_position}`
+                )}
+              </strong>
             </div>
             <div className="summary-line">
-              <span>Campeón</span>
+              <span>{tr("Campeón", "Champion")}</span>
               <strong>{formatProbability(selected.champion_probability)}</strong>
             </div>
             <div className="summary-line">
@@ -212,7 +231,7 @@ export function PointsDistribution({
               <strong>{formatProbability(selected.top4_probability)}</strong>
             </div>
             <div className="summary-line">
-              <span>Descenso</span>
+              <span>{tr("Descenso", "Relegation")}</span>
               <strong>{formatProbability(selected.relegation_probability)}</strong>
             </div>
           </div>

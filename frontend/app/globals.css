@@ -231,7 +231,8 @@ button {
   box-shadow: var(--shadow-soft);
 }
 
-.theme-toggle {
+.theme-toggle,
+.lang-toggle {
   display: grid;
   place-items: center;
   width: 36px;
@@ -245,7 +246,14 @@ button {
   transition: transform 160ms ease, background 160ms ease;
 }
 
-.theme-toggle:hover {
+.lang-toggle {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.theme-toggle:hover,
+.lang-toggle:hover {
   background: var(--surface-2);
   transform: translateY(-1px);
 }

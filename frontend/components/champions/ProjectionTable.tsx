@@ -7,6 +7,7 @@ import type {
   ChampionsProjectionTeam,
 } from "@/lib/champions-types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { InfoTip } from "@/components/InfoTip";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
@@ -40,20 +41,26 @@ function resultClass(result: MatchResult): string {
   return "is-pending";
 }
 
-function resultLabel(result: MatchResult): string {
-  if (result === "win") return "Victoria";
-  if (result === "draw") return "Empate";
-  if (result === "loss") return "Derrota";
-  return "Pendiente";
+function resultLabel(
+  result: MatchResult,
+  tr: (es: string, en: string) => string,
+): string {
+  if (result === "win") return tr("Victoria", "Win");
+  if (result === "draw") return tr("Empate", "Draw");
+  if (result === "loss") return tr("Derrota", "Loss");
+  return tr("Pendiente", "Pending");
 }
 
-function expectedSign(match: ChampionsMatchItem): string | null {
+function expectedSign(
+  match: ChampionsMatchItem,
+  tr: (es: string, en: string) => string,
+): string | null {
   const home = match.home_probability;
   const draw = match.draw_probability;
   const away = match.away_probability;
   if (home == null || draw == null || away == null) return null;
   if (home >= draw && home >= away) return match.home.short_name;
-  if (draw >= away) return "Empate";
+  if (draw >= away) return tr("Empate", "Draw");
   return match.away.short_name;
 }
 
@@ -64,6 +71,7 @@ export function ProjectionTable({
   teams: ChampionsProjectionTeam[];
   matches: ChampionsMatchItem[];
 }) {
+  const { tr } = useLocale();
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
   const byId = useMemo(
     () => new Map(teams.map((projection) => [projection.team.id, projection])),
@@ -115,29 +123,50 @@ export function ProjectionTable({
         <thead>
           <tr>
             <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
-              Equipo
+              {tr("Equipo", "Team")}
             </SortableTh>
             <SortableTh
               column="expected_points"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Puntos esperados en la fase de liga." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Puntos esperados en la fase de liga.",
+                    "Expected points in the league phase.",
+                  )}
+                />
+              }
             >
-              Pts esp.
+              {tr("Pts esp.", "Exp. pts")}
             </SortableTh>
             <SortableTh
               column="range"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Percentiles 10-90 de puntos simulados." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Percentiles 10-90 de puntos simulados.",
+                    "10th–90th percentiles of simulated points.",
+                  )}
+                />
+              }
             >
-              Rango
+              {tr("Rango", "Range")}
             </SortableTh>
             <SortableTh
               column="top8"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Probabilidad de acabar entre los 8 primeros y pasar directamente a octavos." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Probabilidad de acabar entre los 8 primeros y pasar directamente a octavos.",
+                    "Probability of finishing in the top 8 and advancing directly to the Round of 16.",
+                  )}
+                />
+              }
             >
               Top 8
             </SortableTh>
@@ -145,28 +174,49 @@ export function ProjectionTable({
               column="playoff"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Probabilidad de acabar entre los puestos 9 y 24." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Probabilidad de acabar entre los puestos 9 y 24.",
+                    "Probability of finishing between positions 9 and 24.",
+                  )}
+                />
+              }
             >
-              Playoff
+              {tr("Playoff", "Play-offs")}
             </SortableTh>
             <SortableTh
               column="eliminated"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Probabilidad de acabar entre los puestos 25 y 36." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Probabilidad de acabar entre los puestos 25 y 36.",
+                    "Probability of finishing between positions 25 and 36.",
+                  )}
+                />
+              }
             >
-              Eliminado
+              {tr("Eliminado", "Eliminated")}
             </SortableTh>
             <SortableTh
               column="round_of_16"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Top 8 más probabilidad de ganar el playoff." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Top 8 más probabilidad de ganar el playoff.",
+                    "Top 8 plus probability of winning the play-off tie.",
+                  )}
+                />
+              }
             >
-              Octavos
+              {tr("Octavos", "Round of 16")}
             </SortableTh>
             <SortableTh column="opponent" sort={sort} onSort={toggleSort}>
-              Rival probable
+              {tr("Rival probable", "Likely opponent")}
             </SortableTh>
           </tr>
         </thead>
@@ -205,8 +255,11 @@ export function ProjectionTable({
                       }
                       title={
                         isOpen
-                          ? "Ocultar partido a partido"
-                          : "Ver partido a partido"
+                          ? tr(
+                              "Ocultar partido a partido",
+                              "Hide match-by-match",
+                            )
+                          : tr("Ver partido a partido", "View match-by-match")
                       }
                     >
                       <span
@@ -245,7 +298,10 @@ export function ProjectionTable({
                     <ProbabilityBar
                       value={projection.playoff_probability}
                       tone="accent"
-                      label={`${projection.team.name} playoff`}
+                      label={tr(
+                        `${projection.team.name} playoff`,
+                        `${projection.team.name} play-offs`,
+                      )}
                     />
                     <span className="prob-label">
                       {formatProbability(projection.playoff_probability)}
@@ -255,7 +311,10 @@ export function ProjectionTable({
                     <ProbabilityBar
                       value={projection.eliminated_probability}
                       tone="danger"
-                      label={`${projection.team.name} eliminado`}
+                      label={tr(
+                        `${projection.team.name} eliminado`,
+                        `${projection.team.name} eliminated`,
+                      )}
                     />
                     <span className="prob-label">
                       {formatProbability(projection.eliminated_probability)}
@@ -265,7 +324,10 @@ export function ProjectionTable({
                     <ProbabilityBar
                       value={projection.round_of_16_probability}
                       tone="good"
-                      label={`${projection.team.name} octavos`}
+                      label={tr(
+                        `${projection.team.name} octavos`,
+                        `${projection.team.name} Round of 16`,
+                      )}
                     />
                     <span className="prob-label">
                       {formatProbability(projection.round_of_16_probability)}
@@ -291,11 +353,13 @@ export function ProjectionTable({
                       <div className="projection-detail">
                         <div className="projection-detail-head">
                           <span className="kicker">
-                            Partido a partido · {projection.team.name}
+                            {tr("Partido a partido", "Match-by-match")} ·{" "}
+                            {projection.team.name}
                           </span>
                           <span className="projection-detail-count">
-                            {playedCount} jugados ·{" "}
-                            {teamMatches.length - playedCount} pendientes
+                            {playedCount} {tr("jugados", "played")} ·{" "}
+                            {teamMatches.length - playedCount}{" "}
+                            {tr("pendientes", "pending")}
                           </span>
                         </div>
                         <div className="projection-match-list">
@@ -307,7 +371,7 @@ export function ProjectionTable({
                               match,
                               projection.team.id,
                             );
-                            const sign = expectedSign(match);
+                            const sign = expectedSign(match, tr);
                             const score = match.score;
                             const scoreLabel =
                               match.status === "played" &&
@@ -332,9 +396,16 @@ export function ProjectionTable({
                                 key={match.id}
                               >
                                 <div className="projection-match-meta">
-                                  <span>J{match.matchday}</span>
                                   <span>
-                                    {isHome ? "Local" : "Visitante"}
+                                    {tr(
+                                      `J${match.matchday}`,
+                                      `MD${match.matchday}`,
+                                    )}
+                                  </span>
+                                  <span>
+                                    {isHome
+                                      ? tr("Local", "Home")
+                                      : tr("Visitante", "Away")}
                                   </span>
                                 </div>
                                 <div className="projection-match-opponent">
@@ -359,24 +430,38 @@ export function ProjectionTable({
                                     }`}
                                   >
                                     {match.status === "played"
-                                      ? resultLabel(result)
-                                      : "Pendiente"}
+                                      ? resultLabel(result, tr)
+                                      : tr("Pendiente", "Pending")}
                                   </span>
                                 </div>
                                 <div className="projection-match-forecast">
                                   {match.status === "played"
-                                    ? "Resultado real"
+                                    ? tr("Resultado real", "Real result")
                                     : hasProbabilities
-                                      ? `C ${formatProbability(
-                                          homeProbability,
-                                        )} · E ${formatProbability(
-                                          drawProbability,
-                                        )} · V ${formatProbability(
-                                          awayProbability,
-                                        )}${
-                                          sign ? ` · Signo: ${sign}` : ""
-                                        }`
-                                      : "Previsión pendiente"}
+                                      ? tr(
+                                          `C ${formatProbability(
+                                            homeProbability,
+                                          )} · E ${formatProbability(
+                                            drawProbability,
+                                          )} · V ${formatProbability(
+                                            awayProbability,
+                                          )}${
+                                            sign ? ` · Signo: ${sign}` : ""
+                                          }`,
+                                          `H ${formatProbability(
+                                            homeProbability,
+                                          )} · D ${formatProbability(
+                                            drawProbability,
+                                          )} · A ${formatProbability(
+                                            awayProbability,
+                                          )}${
+                                            sign ? ` · Pick: ${sign}` : ""
+                                          }`,
+                                        )
+                                      : tr(
+                                          "Previsión pendiente",
+                                          "Forecast pending",
+                                        )}
                                 </div>
                               </article>
                             );

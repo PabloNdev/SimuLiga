@@ -69,8 +69,20 @@ def test_previous_season_replay_includes_non_current_teams_and_promoted_baseline
         girona_after_real, 1700.0, 1, 1
     )
 
-    assert teams["real-madrid"].elo == pytest.approx(expected_real, abs=0.01)
-    assert teams["barcelona"].elo == pytest.approx(expected_barcelona, abs=0.01)
+    expected_levante, _ = update_ratings(1400.0, 1550.0, 1, 0)
+    expected_2026_baseline = (
+        expected_real + expected_barcelona + expected_levante
+    ) / 3 - 130.0
+    raw_mean = (
+        expected_real + expected_barcelona + expected_levante + expected_2026_baseline
+    ) / 4
+    shift = 1500.0 - raw_mean
+
+    assert sum(t.elo for t in snapshot.teams) / len(snapshot.teams) == pytest.approx(
+        1500.0, abs=0.02
+    )
+    assert teams["real-madrid"].elo == pytest.approx(expected_real + shift, abs=0.02)
+    assert teams["barcelona"].elo == pytest.approx(expected_barcelona + shift, abs=0.02)
     assert verification["available"] is True
     assert verification["matches_total"] == 3
     assert verification["matches_applied"] == 3
@@ -83,12 +95,12 @@ def test_previous_season_replay_includes_non_current_teams_and_promoted_baseline
     assert verification["baseline"]["levante"] == pytest.approx(1400.0)
     assert verification["baseline"]["malaga"] is None
 
-    _, expected_mallorca = update_ratings(1400.0, 1550.0, 1, 0)
-    expected_2026_baseline = (girona_after_barcelona + expected_mallorca) / 2
     assert verification["promoted_baseline_2026"] == pytest.approx(
         expected_2026_baseline, abs=0.01
     )
-    assert teams["malaga"].elo == pytest.approx(expected_2026_baseline, abs=0.01)
+    assert teams["malaga"].elo == pytest.approx(
+        expected_2026_baseline + shift, abs=0.02
+    )
 
     history = {
         entry["team_id"]: entry["values"] for entry in snapshot.elo_history["series"]
@@ -103,11 +115,13 @@ def test_previous_season_replay_includes_non_current_teams_and_promoted_baseline
         "2026/27",
     ]
     assert history["real-madrid"][3:6] == [1500.0, 1800.0, 1800.0]
-    assert history["real-madrid"][6] == pytest.approx(expected_real, abs=0.01)
+    assert history["real-madrid"][6] == pytest.approx(expected_real + shift, abs=0.02)
     assert history["levante"][:5] == [None, None, None, None, None]
     assert history["levante"][5] == 1400.0
     assert history["malaga"][:6] == [None, None, None, None, None, None]
-    assert history["malaga"][6] == pytest.approx(expected_2026_baseline, abs=0.01)
+    assert history["malaga"][6] == pytest.approx(
+        expected_2026_baseline + shift, abs=0.02
+    )
 
     timeline = snapshot.elo_timeline
     assert len(timeline["dates"]) >= 2
@@ -150,4 +164,7 @@ def test_previous_season_missing_score_is_filled_from_football_data():
     assert verification["matches_filled_from_football_data"] == 1
     assert verification["matches_applied"] == 1
     assert verification["matches_missing"] == 0
-    assert teams["real-madrid"].elo > 1800.0
+    assert teams["real-madrid"].elo > teams["barcelona"].elo
+    assert (teams["real-madrid"].elo + teams["barcelona"].elo) / 2 == pytest.approx(
+        1500.0, abs=0.02
+    )

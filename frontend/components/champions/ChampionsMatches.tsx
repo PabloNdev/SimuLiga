@@ -4,16 +4,20 @@ import { useState, type CSSProperties } from "react";
 
 import type { ChampionsMatchItem } from "@/lib/champions-types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { TeamBadge } from "@/components/TeamBadge";
 
-function expectedSign(match: ChampionsMatchItem): string | null {
+function expectedSign(
+  match: ChampionsMatchItem,
+  tr: (es: string, en: string) => string,
+): string | null {
   const home = match.home_probability;
   const draw = match.draw_probability;
   const away = match.away_probability;
   if (home == null || draw == null || away == null) return null;
-  if (home >= draw && home >= away) return "Casa";
-  if (draw >= away) return "Empate";
-  return "Visitante";
+  if (home >= draw && home >= away) return tr("Casa", "Home");
+  if (draw >= away) return tr("Empate", "Draw");
+  return tr("Visitante", "Away");
 }
 
 export function ChampionsMatches({
@@ -23,6 +27,7 @@ export function ChampionsMatches({
   matches: ChampionsMatchItem[];
   currentMatchday: number;
 }) {
+  const { tr } = useLocale();
   const matchdays = Array.from(
     new Set(matches.map((match) => match.matchday)),
   ).sort((a, b) => a - b);
@@ -39,23 +44,28 @@ export function ChampionsMatches({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Partidos</h2>
+          <h2 className="panel-title">{tr("Partidos", "Matches")}</h2>
           <span className="panel-note">
-            Fase de liga · jornada {matchday} · C casa · E empate · V visitante
+            {tr(
+              `Fase de liga · jornada ${matchday} · C casa · E empate · V visitante`,
+              `League phase · matchday ${matchday} · H home · D draw · A away`,
+            )}
             <br />
-            Jugado: resultado real · Pendiente: probabilidades 1X2 y signo
-            esperado
+            {tr(
+              "Jugado: resultado real · Pendiente: probabilidades 1X2 y signo esperado",
+              "Played: real result · Pending: 1X2 probabilities and expected outcome",
+            )}
           </span>
         </div>
         <select
           className="matchday-select"
           value={matchday}
           onChange={(event) => setMatchday(Number(event.target.value))}
-          aria-label="Jornada de Champions"
+          aria-label={tr("Jornada de Champions", "Champions League matchday")}
         >
           {matchdays.map((value) => (
             <option key={value} value={value}>
-              J{value}
+              {tr(`J${value}`, `MD${value}`)}
             </option>
           ))}
         </select>
@@ -69,10 +79,12 @@ export function ChampionsMatches({
                   <TeamBadge team={match.home} short />
                 </div>
                 <div className="champions-match-center">
-                  <strong title="Resultado real">
+                  <strong title={tr("Resultado real", "Real result")}>
                     {match.score?.[0]}–{match.score?.[1]}
                   </strong>
-                  <span className="champions-match-probs">Final</span>
+                  <span className="champions-match-probs">
+                    {tr("Final", "FT")}
+                  </span>
                 </div>
                 <div className="champions-match-team champions-match-team-away">
                   <TeamBadge team={match.away} short />
@@ -88,7 +100,7 @@ export function ChampionsMatches({
             style={played.length > 0 ? { marginTop: 18 } : undefined}
           >
             {pending.map((match) => {
-              const sign = expectedSign(match);
+              const sign = expectedSign(match, tr);
               const homeProbability = match.home_probability ?? 0;
               const drawProbability = match.draw_probability ?? 0;
               const awayProbability = match.away_probability ?? 0;
@@ -102,7 +114,7 @@ export function ChampionsMatches({
                     <span>
                       {match.home.short_name} vs {match.away.short_name}
                     </span>
-                    <span>Previsión 1X2</span>
+                    <span>{tr("Previsión 1X2", "1X2 forecast")}</span>
                   </div>
                   <div className="fixture-teams">
                     <span>{match.home.name}</span>
@@ -119,12 +131,19 @@ export function ChampionsMatches({
                     }
                     aria-label={
                       hasProbabilities
-                        ? `Casa ${formatProbability(
-                            homeProbability,
-                          )}, empate ${formatProbability(
-                            drawProbability,
-                          )}, visitante ${formatProbability(awayProbability)}`
-                        : "Probabilidades pendientes"
+                        ? tr(
+                            `Casa ${formatProbability(
+                              homeProbability,
+                            )}, empate ${formatProbability(
+                              drawProbability,
+                            )}, visitante ${formatProbability(awayProbability)}`,
+                            `Home ${formatProbability(
+                              homeProbability,
+                            )}, draw ${formatProbability(
+                              drawProbability,
+                            )}, away ${formatProbability(awayProbability)}`,
+                          )
+                        : tr("Probabilidades pendientes", "Probabilities pending")
                     }
                   >
                     <span
@@ -143,16 +162,23 @@ export function ChampionsMatches({
                   <div className="fixture-probs">
                     <span>
                       {hasProbabilities
-                        ? `C ${formatProbability(
-                            homeProbability,
-                          )} · E ${formatProbability(
-                            drawProbability,
-                          )} · V ${formatProbability(awayProbability)}`
-                        : "Pendiente"}
+                        ? tr(
+                            `C ${formatProbability(
+                              homeProbability,
+                            )} · E ${formatProbability(
+                              drawProbability,
+                            )} · V ${formatProbability(awayProbability)}`,
+                            `H ${formatProbability(
+                              homeProbability,
+                            )} · D ${formatProbability(
+                              drawProbability,
+                            )} · A ${formatProbability(awayProbability)}`,
+                          )
+                        : tr("Pendiente", "Pending")}
                     </span>
                     {sign ? (
                       <span className="fixture-sign">
-                        Signo esperado: {sign}
+                        {tr("Signo esperado:", "Expected outcome:")} {sign}
                       </span>
                     ) : null}
                   </div>
@@ -163,7 +189,9 @@ export function ChampionsMatches({
         ) : null}
 
         {visible.length === 0 ? (
-          <p className="muted">No hay partidos en esta jornada.</p>
+          <p className="muted">
+            {tr("No hay partidos en esta jornada.", "No matches in this matchday.")}
+          </p>
         ) : null}
       </div>
     </section>

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { EloHistory, EloTeam, EloVerification } from "@/lib/types";
 import { deltaTone, formatElo, formatSignedPoints } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { InfoTip } from "@/components/InfoTip";
 import { SortableTh } from "@/components/SortableTh";
@@ -22,6 +23,7 @@ export function EloHistoryPanel({
   teams: EloTeam[];
   history: EloHistory;
 }) {
+  const { tr } = useLocale();
   if (!history.seasons.length || !history.series.length) return null;
 
   const byTeam = new Map(history.series.map((entry) => [entry.team_id, entry.values]));
@@ -45,15 +47,18 @@ export function EloHistoryPanel({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Evolución del ELO</h2>
+          <h2 className="panel-title">
+            {tr("Evolución del ELO", "Elo evolution")}
+          </h2>
           <span className="panel-note">
-            Inicio de cada temporada, desde 1500 hasta {lastSeason}. El tramo
-            grueso es {previousSeason}. Las líneas planas indican que el equipo no
-            jugó esa temporada y conservó su rating.
+            {tr(
+              `Inicio de cada temporada, desde 1500 hasta ${lastSeason}. El tramo grueso es ${previousSeason}. Las líneas planas indican que el equipo no jugó esa temporada y conservó su rating.`,
+              `Start of each season, from 1500 through ${lastSeason}. The thicker segment is ${previousSeason}. Flat lines indicate the team did not play that season and kept its rating.`
+            )}
           </span>
         </div>
         <span className="chip">
-          Escala compartida · {formatElo(min)}–{formatElo(max)}
+          {tr("Escala compartida", "Shared scale")} · {formatElo(min)}–{formatElo(max)}
         </span>
       </div>
       <div className="panel-body">
@@ -105,7 +110,10 @@ export function EloHistoryPanel({
                   className="elo-history-chart"
                   viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
                   role="img"
-                  aria-label={`Evolución del ELO de ${team.name}`}
+                  aria-label={tr(
+                    `Evolución del ELO de ${team.name}`,
+                    `${team.name} Elo evolution`
+                  )}
                 >
                   <line
                     className="elo-history-origin"
@@ -150,10 +158,10 @@ export function EloHistoryPanel({
                 <div className="elo-history-foot">
                   <span>
                     {firstIndex === history.seasons.length - 1
-                      ? "Entrada"
+                      ? tr("Entrada", "Entry")
                       : first
                         ? `${history.seasons[firstIndex]} · ${formatElo(first.value)}`
-                        : "Sin datos"}
+                        : tr("Sin datos", "No data")}
                   </span>
                   {delta != null ? (
                     <span className={`delta ${deltaTone(delta)}`}>
@@ -179,6 +187,7 @@ export function EloVerificationPanel({
   verification: EloVerification;
   season: string;
 }) {
+  const { tr } = useLocale();
   const { sort, toggleSort } = useTableSort<
     "team" | "base" | "start_elo" | "delta" | "status"
   >("delta", "desc");
@@ -214,10 +223,12 @@ export function EloVerificationPanel({
   if (!verification.available) {
     return (
       <section className="panel method-card">
-        <h2>Verificación 2025/26</h2>
+        <h2>{tr("Verificación 2025/26", "2025/26 verification")}</h2>
         <p>
-          La verificación histórica solo está disponible con datos reales. La
-          demostración no reconstruye 2020–2025.
+          {tr(
+            "La verificación histórica solo está disponible con datos reales. La demostración no reconstruye 2020–2025.",
+            "Historical verification is only available with real data. Demo mode does not rebuild 2020–2025."
+          )}
         </p>
       </section>
     );
@@ -233,14 +244,18 @@ export function EloVerificationPanel({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Verificación {verification.previous_season}</h2>
+          <h2 className="panel-title">
+            {tr("Verificación", "Verification")} {verification.previous_season}
+          </h2>
           <span className="panel-note">
-            Replay completo de la temporada anterior: de {verification.baseline_label} al
-            inicio de {season}.
+            {tr(
+              `Replay completo de la temporada anterior: de ${verification.baseline_label} al inicio de ${season}.`,
+              `Full replay of the previous season: from ${verification.baseline_label} to the start of ${season}.`
+            )}
           </span>
         </div>
         <span className={`chip ${complete ? "chip-good" : "chip-danger"}`}>
-          {applied}/{total} partidos
+          {applied}/{total} {tr("partidos", "matches")}
         </span>
       </div>
       <div className="panel-body" style={{ paddingTop: 0 }}>
@@ -249,25 +264,25 @@ export function EloVerificationPanel({
             <strong>
               {verification.teams_resolved}/{verification.teams_total}
             </strong>{" "}
-            equipos
+            {tr("equipos", "teams")}
           </span>
           <span className="chip">
             <strong>{verification.matches_filled_from_football_data ?? 0}</strong>{" "}
-            rellenados
+            {tr("rellenados", "backfilled")}
           </span>
           <span className="chip">
-            <strong>{verification.matches_without_score ?? 0}</strong> sin marcador
-            en OpenFootball
+            <strong>{verification.matches_without_score ?? 0}</strong>{" "}
+            {tr("sin marcador en OpenFootball", "without score in OpenFootball")}
           </span>
           {verification.promoted_baseline_2025 != null ? (
             <span className="chip">
-              Ascenso 2025/26{" "}
+              {tr("Ascenso 2025/26", "Promoted 2025/26")}{" "}
               <strong>{verification.promoted_baseline_2025.toFixed(1)}</strong>
             </span>
           ) : null}
           {verification.promoted_baseline_2026 != null ? (
             <span className="chip">
-              Ascenso 2026/27{" "}
+              {tr("Ascenso 2026/27", "Promoted 2026/27")}{" "}
               <strong>{verification.promoted_baseline_2026.toFixed(1)}</strong>
             </span>
           ) : null}
@@ -277,29 +292,50 @@ export function EloVerificationPanel({
             <thead>
               <tr>
                 <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
-                  Equipo
+                  {tr("Equipo", "Team")}
                 </SortableTh>
                 <SortableTh
                   column="base"
                   sort={sort}
                   onSort={toggleSort}
-                  suffix={<InfoTip text="Rating al terminar la temporada anterior, antes de aplicar 2025/26." />}
+                  suffix={
+                    <InfoTip
+                      text={tr(
+                        "Rating al terminar la temporada anterior, antes de aplicar 2025/26.",
+                        "Rating at the end of the previous season, before replaying 2025/26."
+                      )}
+                    />
+                  }
                 >
-                  Final 2024/25
+                  {tr("Final 2024/25", "End 2024/25")}
                 </SortableTh>
                 <SortableTh
                   column="start_elo"
                   sort={sort}
                   onSort={toggleSort}
-                  suffix={<InfoTip text="Rating al arrancar la temporada actual, después de aplicar 2025/26." />}
+                  suffix={
+                    <InfoTip
+                      text={tr(
+                        "Rating al arrancar la temporada actual, después de aplicar 2025/26.",
+                        "Rating at the start of the current season, after replaying 2025/26."
+                      )}
+                    />
+                  }
                 >
-                  Inicio {season}
+                  {tr("Inicio", "Start")} {season}
                 </SortableTh>
                 <SortableTh
                   column="delta"
                   sort={sort}
                   onSort={toggleSort}
-                  suffix={<InfoTip text="Diferencia entre el inicio actual y el final de 2024/25. Mide el efecto de la temporada 2025/26." />}
+                  suffix={
+                    <InfoTip
+                      text={tr(
+                        "Diferencia entre el inicio actual y el final de 2024/25. Mide el efecto de la temporada 2025/26.",
+                        "Difference between current start and end of 2024/25. Measures the impact of the 2025/26 season."
+                      )}
+                    />
+                  }
                 >
                   Δ 2025/26
                 </SortableTh>
@@ -325,7 +361,11 @@ export function EloVerificationPanel({
                       </span>
                     )}
                   </td>
-                  <td className="num">{playedSeason ? "Jugó" : "Ascendido"}</td>
+                  <td className="num">
+                    {playedSeason
+                      ? tr("Jugó", "Played")
+                      : tr("Ascendido", "Promoted")}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -333,8 +373,10 @@ export function EloVerificationPanel({
         </div>
         {!complete ? (
           <div className="method-note" style={{ marginTop: 14 }}>
-            Quedan {Math.max(0, total - applied)} partidos sin aplicar y {missing} sin
-            marcador. Revisa la fuente antes de interpretar la tabla.
+            {tr(
+              `Quedan ${Math.max(0, total - applied)} partidos sin aplicar y ${missing} sin marcador. Revisa la fuente antes de interpretar la tabla.`,
+              `${Math.max(0, total - applied)} matches remain unapplied and ${missing} are missing scores. Check the data source before interpreting the table.`
+            )}
           </div>
         ) : null}
       </div>

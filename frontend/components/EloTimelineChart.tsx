@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { EloTeam, EloTimeline } from "@/lib/types";
 import { formatElo } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
 import { TeamCrest } from "@/components/TeamCrest";
 import { useChartHover } from "@/lib/use-chart-hover";
@@ -11,11 +12,20 @@ import { useChartHover } from "@/lib/use-chart-hover";
 const WIDTH = 960;
 const HEIGHT = 380;
 const MARGIN = { top: 18, right: 18, bottom: 34, left: 54 };
-const SHORT_DATE = new Intl.DateTimeFormat("es-ES", {
+const SHORT_DATE_ES = new Intl.DateTimeFormat("es-ES", {
   month: "short",
   year: "2-digit",
 });
-const LONG_DATE = new Intl.DateTimeFormat("es-ES", {
+const SHORT_DATE_EN = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  year: "2-digit",
+});
+const LONG_DATE_ES = new Intl.DateTimeFormat("es-ES", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+const LONG_DATE_EN = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "short",
   year: "numeric",
@@ -26,16 +36,20 @@ function toTime(value: string): number {
   return Number.isNaN(date.getTime()) ? 0 : date.getTime();
 }
 
-function formatShort(value: string): string {
+function formatShort(value: string, locale: "es" | "en"): string {
   if (!value) return "—";
   const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : SHORT_DATE.format(date);
+  return Number.isNaN(date.getTime())
+    ? value
+    : (locale === "en" ? SHORT_DATE_EN : SHORT_DATE_ES).format(date);
 }
 
-function formatLong(value: string): string {
+function formatLong(value: string, locale: "es" | "en"): string {
   if (!value) return "—";
   const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : LONG_DATE.format(date);
+  return Number.isNaN(date.getTime())
+    ? value
+    : (locale === "en" ? LONG_DATE_EN : LONG_DATE_ES).format(date);
 }
 
 export function EloTimelineChart({
@@ -45,6 +59,7 @@ export function EloTimelineChart({
   teams: EloTeam[];
   timeline: EloTimeline;
 }) {
+  const { locale, tr } = useLocale();
   const lastIndex = Math.max(0, timeline.dates.length - 1);
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(teams.map((team) => team.id)),
@@ -185,14 +200,19 @@ export function EloTimelineChart({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Evolución comparada</h2>
+          <h2 className="panel-title">
+            {tr("Evolución comparada", "Comparative evolution")}
+          </h2>
           <span className="panel-note">
-            Todos los equipos en un solo gráfico. Ajusta el rango y oculta los
-            que no te interesen.
+            {tr(
+              "Todos los equipos en un solo gráfico. Ajusta el rango y oculta los que no te interesen.",
+              "All teams on a single chart. Adjust the date range and toggle off any clubs you don't need."
+            )}
           </span>
         </div>
         <span className="chip">
-          {formatShort(timeline.dates[start])} → {formatShort(timeline.dates[end])}
+          {formatShort(timeline.dates[start], locale)} →{" "}
+          {formatShort(timeline.dates[end], locale)}
         </span>
       </div>
       <div className="panel-body">
@@ -202,14 +222,14 @@ export function EloTimelineChart({
             className="chip elo-team-toggle"
             onClick={() => setSelected(new Set(teams.map((team) => team.id)))}
           >
-            Todos
+            {tr("Todos", "All")}
           </button>
           <button
             type="button"
             className="chip elo-team-toggle"
             onClick={() => setSelected(new Set())}
           >
-            Ninguno
+            {tr("Ninguno", "None")}
           </button>
           {teams.map((team) => {
             const isSelected = selected.has(team.id);
@@ -232,42 +252,49 @@ export function EloTimelineChart({
 
         <div className="elo-range">
           <label className="elo-range-row">
-            <span>Desde</span>
+            <span>{tr("Desde", "From")}</span>
             <input
               type="range"
               min={0}
               max={lastIndex}
               value={rangeStart}
               disabled={lastIndex === 0}
-              aria-label="Fecha inicial del rango"
+              aria-label={tr("Fecha inicial del rango", "Range start date")}
               onChange={(event) => {
                 const value = Number(event.target.value);
                 setRangeStart(Math.min(value, rangeEnd));
               }}
             />
-            <span className="elo-range-value">{formatLong(timeline.dates[start])}</span>
+            <span className="elo-range-value">
+              {formatLong(timeline.dates[start], locale)}
+            </span>
           </label>
           <label className="elo-range-row">
-            <span>Hasta</span>
+            <span>{tr("Hasta", "To")}</span>
             <input
               type="range"
               min={0}
               max={lastIndex}
               value={rangeEnd}
               disabled={lastIndex === 0}
-              aria-label="Fecha final del rango"
+              aria-label={tr("Fecha final del rango", "Range end date")}
               onChange={(event) => {
                 const value = Number(event.target.value);
                 setRangeEnd(Math.max(value, rangeStart));
               }}
             />
-            <span className="elo-range-value">{formatLong(timeline.dates[end])}</span>
+            <span className="elo-range-value">
+              {formatLong(timeline.dates[end], locale)}
+            </span>
           </label>
         </div>
 
         {lineSeries.length === 0 ? (
           <p className="elo-chart-empty">
-            Selecciona al menos un equipo con datos en el rango.
+            {tr(
+              "Selecciona al menos un equipo con datos en el rango.",
+              "Select at least one team with data in this range."
+            )}
           </p>
         ) : (
           <div
@@ -281,7 +308,10 @@ export function EloTimelineChart({
               className="elo-combined-chart"
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
               role="img"
-              aria-label="Evolución del ELO de los equipos seleccionados"
+              aria-label={tr(
+                "Evolución del ELO de los equipos seleccionados",
+                "Elo evolution of selected teams"
+              )}
             >
             <g className="elo-chart-grid">
               {yTicks.map((tick) => (
@@ -322,7 +352,7 @@ export function EloTimelineChart({
                   y={HEIGHT - MARGIN.bottom + 16}
                   textAnchor="middle"
                 >
-                  {formatShort(visibleDates[index])}
+                  {formatShort(visibleDates[index], locale)}
                 </text>
               ))}
             </g>
@@ -387,7 +417,7 @@ export function EloTimelineChart({
           </svg>
             {hover ? (
               <ChartTooltip
-                title={formatLong(visibleDates[hover.index])}
+                title={formatLong(visibleDates[hover.index], locale)}
                 entries={hoverEntries}
                 left={hover.left}
                 top={tooltipTop(hover.top, hover.height, hoverEntries.length)}
@@ -398,9 +428,10 @@ export function EloTimelineChart({
         )}
 
         <p className="panel-note" style={{ marginTop: 8 }}>
-          El histórico 2020/21–2024/25 usa snapshots mensuales; 2025/26 y
-          2026/27 añaden jornadas. Pasa el cursor por una fecha para ver todos los
-          ratings seleccionados. La línea discontinua marca 1500.
+          {tr(
+            "El histórico 2020/21–2024/25 usa snapshots mensuales; 2025/26 y 2026/27 añaden jornadas. Pasa el cursor por una fecha para ver todos los ratings seleccionados. La línea discontinua marca 1500.",
+            "The 2020/21–2024/25 history uses monthly snapshots; 2025/26 and 2026/27 add matchdays. Hover over any date to see all selected ratings. The dashed line marks 1500."
+          )}
         </p>
       </div>
     </section>

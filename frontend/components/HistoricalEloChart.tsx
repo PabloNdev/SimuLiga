@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { HistoricalSeries, HistoricalTeam } from "@/lib/types";
 import { formatElo } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { ChartTooltip, tooltipTop } from "@/components/ChartTooltip";
 import { TeamCrest } from "@/components/TeamCrest";
 import { useChartHover } from "@/lib/use-chart-hover";
@@ -25,6 +26,7 @@ export function HistoricalEloChart({
   labels: string[];
   series: HistoricalSeries[];
 }) {
+  const { tr } = useLocale();
   const lastIndex = Math.max(0, labels.length - 1);
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(teams.slice(0, DEFAULT_SELECTED).map((team) => team.id)),
@@ -148,11 +150,14 @@ export function HistoricalEloChart({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Evolución histórica</h2>
+          <h2 className="panel-title">
+            {tr("Evolución histórica", "Historical evolution")}
+          </h2>
           <span className="panel-note">
-            Un punto por temporada, al terminar la liga. La temporada en curso
-            muestra el rating actual. Los huecos significan que el club no jugó
-            en Primera esa temporada.
+            {tr(
+              "Un punto por temporada, al terminar la liga. La temporada en curso muestra el rating actual. Los huecos significan que el club no jugó en Primera esa temporada.",
+              "One point per season, at league end. The current season shows the latest rating. Gaps mean the club was not in the top flight that season."
+            )}
           </span>
         </div>
         <span className="chip">
@@ -166,14 +171,14 @@ export function HistoricalEloChart({
             className="chip elo-team-toggle"
             onClick={() => setSelected(new Set(teams.map((team) => team.id)))}
           >
-            Todos
+            {tr("Todos", "All")}
           </button>
           <button
             type="button"
             className="chip elo-team-toggle"
             onClick={() => setSelected(new Set())}
           >
-            Ninguno
+            {tr("Ninguno", "None")}
           </button>
           {pickerTeams.map((team) => {
             const isSelected = selected.has(team.id);
@@ -198,21 +203,23 @@ export function HistoricalEloChart({
               className="chip elo-team-toggle historical-picker-more"
               onClick={() => setShowAll((value) => !value)}
             >
-              {showAll ? "Ver menos" : `Ver los ${teams.length}`}
+              {showAll
+                ? tr("Ver menos", "Show less")
+                : tr(`Ver los ${teams.length}`, `Show all ${teams.length}`)}
             </button>
           ) : null}
         </div>
 
         <div className="elo-range">
           <label className="elo-range-row">
-            <span>Desde</span>
+            <span>{tr("Desde", "From")}</span>
             <input
               type="range"
               min={0}
               max={lastIndex}
               value={rangeStart}
               disabled={lastIndex === 0}
-              aria-label="Temporada inicial del rango"
+              aria-label={tr("Temporada inicial del rango", "Range start season")}
               onChange={(event) => {
                 const value = Number(event.target.value);
                 setRangeStart(Math.min(value, rangeEnd));
@@ -221,14 +228,14 @@ export function HistoricalEloChart({
             <span className="elo-range-value">{labels[start]}</span>
           </label>
           <label className="elo-range-row">
-            <span>Hasta</span>
+            <span>{tr("Hasta", "To")}</span>
             <input
               type="range"
               min={0}
               max={lastIndex}
               value={rangeEnd}
               disabled={lastIndex === 0}
-              aria-label="Temporada final del rango"
+              aria-label={tr("Temporada final del rango", "Range end season")}
               onChange={(event) => {
                 const value = Number(event.target.value);
                 setRangeEnd(Math.max(value, rangeStart));
@@ -240,7 +247,10 @@ export function HistoricalEloChart({
 
         {lineSeries.length === 0 ? (
           <p className="elo-chart-empty">
-            Selecciona al menos un equipo con datos en el rango.
+            {tr(
+              "Selecciona al menos un equipo con datos en el rango.",
+              "Select at least one team with data in this range."
+            )}
           </p>
         ) : (
           <div
@@ -254,7 +264,10 @@ export function HistoricalEloChart({
               className="elo-combined-chart historical-chart"
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
               role="img"
-              aria-label="Evolución del ELO histórico de los equipos seleccionados"
+              aria-label={tr(
+                "Evolución del ELO histórico de los equipos seleccionados",
+                "Historical Elo evolution of selected teams"
+              )}
             >
             <g className="elo-chart-grid">
               {yTicks.map((tick) => (
@@ -376,10 +389,10 @@ export function HistoricalEloChart({
         )}
 
         <p className="panel-note" style={{ marginTop: 8 }}>
-          El ELO de cada punto es el rating al cierre de esa temporada; en la
-          actual, el del último partido jugado. La línea discontinua marca el
-          origen de 1500. Pasa el cursor por una temporada para ver todos los
-          ratings seleccionados.
+          {tr(
+            "El ELO de cada punto es el rating al cierre de esa temporada; en la actual, el del último partido jugado. La línea discontinua marca el origen de 1500. Pasa el cursor por una temporada para ver todos los ratings seleccionados.",
+            "Each point is the end-of-season Elo rating; for the current season, it reflects the latest played match. The dashed line marks the 1500 origin. Hover over any season to see all selected ratings."
+          )}
         </p>
       </div>
     </section>

@@ -1,9 +1,12 @@
+"use client";
+
 import type {
   ChampionsProjectionPayload,
   ChampionsProjectionTeam,
   ChampionsTeam,
 } from "@/lib/champions-types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { TeamCrest } from "@/components/TeamCrest";
 
 const TOP_SEED_TIES: Record<number, [number, number]> = {
@@ -160,7 +163,8 @@ function TeamRow({
   slotLabel,
   team,
   probability,
-  probabilityLabel = "Probabilidad",
+  probabilityLabel,
+  tbdLabel,
   highlight = false,
 }: {
   slot: string;
@@ -168,11 +172,12 @@ function TeamRow({
   team: ChampionsTeam | null;
   probability: number | null;
   probabilityLabel?: string;
+  tbdLabel: string;
   highlight?: boolean;
 }) {
   const probabilityText =
     team && probability != null
-      ? `${probabilityLabel}: ${formatProbability(probability)}`
+      ? `${probabilityLabel ?? ""}: ${formatProbability(probability)}`
       : undefined;
 
   return (
@@ -188,7 +193,7 @@ function TeamRow({
         <span className="champions-bracket-crest" aria-hidden="true" />
       )}
       <span className="champions-bracket-name">
-        {team?.name ?? "Por confirmar"}
+        {team?.name ?? tbdLabel}
       </span>
       <span
         className="champions-bracket-prob"
@@ -206,60 +211,79 @@ export function PlayoffBracket({
 }: {
   projection: ChampionsProjectionPayload;
 }) {
+  const { tr } = useLocale();
   const rows = buildRows(projection);
+  const tbdLabel = tr("Por confirmar", "TBD");
+  const slotPos = (n: number) => tr(`${n}.º`, `#${n}`);
 
   return (
     <div className="champions-bracket-board">
       <div className="champions-bracket-axis" aria-hidden="true">
-        <span>Playoff 9-24</span>
-        <span>Octavos</span>
+        <span>{tr("Playoff 9-24", "Play-offs 9-24")}</span>
+        <span>{tr("Octavos", "Round of 16")}</span>
       </div>
 
       {rows.map((row) => (
         <div className="champions-bracket-row" key={row.seed}>
           <article
             className="champions-tie-card"
-            aria-label={`Llave ${row.betterSlot} contra ${row.worseSlot}`}
+            aria-label={tr(
+              `Llave ${row.betterSlot} contra ${row.worseSlot}`,
+              `Tie ${row.betterSlot} vs ${row.worseSlot}`,
+            )}
           >
             <header className="champions-bracket-head">
-              <span className="champions-bracket-kicker">Playoff</span>
+              <span className="champions-bracket-kicker">
+                {tr("Playoff", "Play-offs")}
+              </span>
               <span className="champions-bracket-meta">
-                {row.betterSlot}.º vs {row.worseSlot}.º
+                {slotPos(row.betterSlot)} vs {slotPos(row.worseSlot)}
               </span>
             </header>
 
             <TeamRow
-              slot={`${row.betterSlot}.º`}
+              slot={slotPos(row.betterSlot)}
               team={row.better?.projection.team ?? null}
               probability={row.better?.probability ?? null}
-              probabilityLabel="Probabilidad de ocupar el puesto"
+              probabilityLabel={tr(
+                "Probabilidad de ocupar el puesto",
+                "Probability of taking this spot",
+              )}
+              tbdLabel={tbdLabel}
               highlight={row.favorite?.team.id === row.better?.projection.team.id}
             />
             <div className="champions-bracket-vs" aria-hidden="true">
               vs
             </div>
             <TeamRow
-              slot={`${row.worseSlot}.º`}
+              slot={slotPos(row.worseSlot)}
               team={row.worse?.projection.team ?? null}
               probability={row.worse?.probability ?? null}
-              probabilityLabel="Probabilidad de ocupar el puesto"
+              probabilityLabel={tr(
+                "Probabilidad de ocupar el puesto",
+                "Probability of taking this spot",
+              )}
+              tbdLabel={tbdLabel}
               highlight={row.favorite?.team.id === row.worse?.projection.team.id}
             />
 
             <footer className="champions-bracket-foot">
               {row.favorite ? (
                 <>
-                  <span className="champions-bracket-foot-label">Favorito</span>
+                  <span className="champions-bracket-foot-label">
+                    {tr("Favorito", "Favourite")}
+                  </span>
                   <span className="champions-bracket-foot-name">
                     {row.favorite.team.short_name}
                   </span>
                   <span className="champions-bracket-foot-prob">
-                    {formatProbability(row.favorite.probability)} a octavos
+                    {formatProbability(row.favorite.probability)}{" "}
+                    {tr("a octavos", "to R16")}
                   </span>
                 </>
               ) : (
                 <span className="champions-bracket-foot-label">
-                  Por confirmar
+                  {tbdLabel}
                 </span>
               )}
             </footer>
@@ -271,38 +295,56 @@ export function PlayoffBracket({
 
           <article
             className="champions-r16-card"
-            aria-label={`Octavos: ${row.seedTeam.team.name} contra ${
-              row.opponent?.team.name ?? "por confirmar"
-            }`}
+            aria-label={tr(
+              `Octavos: ${row.seedTeam.team.name} contra ${
+                row.opponent?.team.name ?? "por confirmar"
+              }`,
+              `Round of 16: ${row.seedTeam.team.name} vs ${
+                row.opponent?.team.name ?? "TBD"
+              }`,
+            )}
           >
             <header className="champions-bracket-head">
-              <span className="champions-bracket-kicker">Octavos</span>
+              <span className="champions-bracket-kicker">
+                {tr("Octavos", "Round of 16")}
+              </span>
               <span className="champions-bracket-meta">
-                Cabeza de serie {row.seed}.º
+                {tr(`Cabeza de serie ${row.seed}.º`, `Seed #${row.seed}`)}
               </span>
             </header>
 
             <TeamRow
-              slot={`${row.seed}.º`}
+              slot={slotPos(row.seed)}
               team={row.seedTeam.team}
               probability={row.seedProbability}
-              probabilityLabel="Probabilidad de acabar en este puesto"
+              probabilityLabel={tr(
+                "Probabilidad de acabar en este puesto",
+                "Probability of finishing in this spot",
+              )}
+              tbdLabel={tbdLabel}
             />
             <div className="champions-bracket-vs" aria-hidden="true">
               vs
             </div>
             <TeamRow
-              slot="G"
-              slotLabel="Ganador de la eliminatoria"
+              slot={tr("G", "W")}
+              slotLabel={tr("Ganador de la eliminatoria", "Winner of the tie")}
               team={row.opponent?.team ?? null}
               probability={row.opponent?.probability ?? null}
-              probabilityLabel="Probabilidad de superar la eliminatoria"
+              probabilityLabel={tr(
+                "Probabilidad de superar la eliminatoria",
+                "Probability of winning the tie",
+              )}
+              tbdLabel={tbdLabel}
               highlight={row.opponent != null}
             />
 
             <footer className="champions-bracket-foot">
               <span className="champions-bracket-foot-label">
-                Ganador de {row.betterSlot}.º-{row.worseSlot}.º
+                {tr(
+                  `Ganador de ${row.betterSlot}.º-${row.worseSlot}.º`,
+                  `Winner of #${row.betterSlot}–#${row.worseSlot}`,
+                )}
               </span>
             </footer>
           </article>
@@ -310,16 +352,11 @@ export function PlayoffBracket({
       ))}
 
       <p className="champions-bracket-footnote">
-        <strong>Cómo se lee.</strong> Los cabezas de serie son los ocho primeros
-        por posición esperada. Los puestos 9-24 se asignan al equipo con mayor
-        probabilidad disponible, sin repetir equipos. Cada llave avanza hacia el
-        cabeza de serie de su bloque oficial: 1/2 con 15-18 y 16-17, 3/4 con
-        13-20 y 14-19, 5/6 con 11-22 y 12-21, 7/8 con 9-24 y 10-23. Como el
-        sorteo real es aleatorio, aquí asignamos el mejor clasificado de cada
-        bloque al mejor cabeza de serie. Los porcentajes de la llave indican la
-        probabilidad de ocupar ese puesto; en octavos, el del cabeza de serie es
-        la de acabar en ese puesto y el del ganador, la de superar la
-        eliminatoria.
+        <strong>{tr("Cómo se lee.", "How to read this.")}</strong>{" "}
+        {tr(
+          "Los cabezas de serie son los ocho primeros por posición esperada. Los puestos 9-24 se asignan al equipo con mayor probabilidad disponible, sin repetir equipos. Cada llave avanza hacia el cabeza de serie de su bloque oficial: 1/2 con 15-18 y 16-17, 3/4 con 13-20 y 14-19, 5/6 con 11-22 y 12-21, 7/8 con 9-24 y 10-23. Como el sorteo real es aleatorio, aquí asignamos el mejor clasificado de cada bloque al mejor cabeza de serie. Los porcentajes de la llave indican la probabilidad de ocupar ese puesto; en octavos, el del cabeza de serie es la de acabar en ese puesto y el del ganador, la de superar la eliminatoria.",
+          "The seeded teams are the top eight by expected position. Spots 9–24 are assigned to the available team with the highest probability, without repeating teams. Each tie feeds into the seed of its official bracket pair: 1/2 with 15–18 and 16–17, 3/4 with 13–20 and 14–19, 5/6 with 11–22 and 12–21, 7/8 with 9–24 and 10–23. Since the real draw is random, we pair the highest-ranked team in each bracket pair with the higher seed. Percentages in the play-off card show the probability of finishing in that spot; in the Round of 16 card, the seed's percentage is its probability of finishing in that spot, and the winner's is its probability of winning the play-off tie.",
+        )}
       </p>
     </div>
   );

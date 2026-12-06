@@ -7,6 +7,7 @@ import {
   type SimSizePreset,
   type SimulationProgress,
 } from "@/lib/sim-config";
+import { useLocale } from "@/lib/i18n";
 
 const CUSTOM_OPTION = "__custom__";
 
@@ -29,6 +30,8 @@ export function SimSizeControl({
   variant = "toolbar",
   id = "sim-size",
 }: SimSizeControlProps) {
+  const { locale, tr } = useLocale();
+  const numLocale = locale === "en" ? "en-US" : "es-ES";
   const availablePresets = presets.filter((preset) => preset.value <= maxSims);
   const isPreset = availablePresets.some((preset) => preset.value === value);
   const [customOpen, setCustomOpen] = useState(!isPreset);
@@ -79,8 +82,11 @@ export function SimSizeControl({
         value={selectValue}
         disabled={disabled}
         onChange={(event) => handleSelectChange(event.target.value)}
-        aria-label="Tamaño de la simulación"
-        title={`Número de temporadas simuladas (entre ${MIN_SIMS.toLocaleString("es-ES")} y ${maxSims.toLocaleString("es-ES")}).`}
+        aria-label={tr("Tamaño de la simulación", "Simulation size")}
+        title={tr(
+          `Número de temporadas simuladas (entre ${MIN_SIMS.toLocaleString("es-ES")} y ${maxSims.toLocaleString("es-ES")}).`,
+          `Number of simulated seasons (between ${MIN_SIMS.toLocaleString("en-US")} and ${maxSims.toLocaleString("en-US")}).`
+        )}
       >
         {availablePresets.map((preset) => (
           <option key={preset.value} value={preset.value}>
@@ -88,7 +94,8 @@ export function SimSizeControl({
           </option>
         ))}
         <option value={CUSTOM_OPTION}>
-          Personalizado{!isPreset ? ` (${value.toLocaleString("es-ES")})` : "…"}
+          {tr("Personalizado", "Custom")}
+          {!isPreset ? ` (${value.toLocaleString(numLocale)})` : "…"}
         </option>
       </select>
 
@@ -104,7 +111,10 @@ export function SimSizeControl({
             value={draft}
             disabled={disabled}
             onChange={(event) => setDraft(event.target.value)}
-            aria-label="Número personalizado de simulaciones"
+            aria-label={tr(
+              "Número personalizado de simulaciones",
+              "Custom number of simulations"
+            )}
             placeholder={String(value)}
           />
           <button
@@ -112,7 +122,7 @@ export function SimSizeControl({
             className="btn sim-custom-apply"
             disabled={disabled}
           >
-            Aplicar
+            {tr("Aplicar", "Apply")}
           </button>
         </form>
       ) : null}
@@ -135,6 +145,8 @@ export function SimulationProgressNotice({
   running,
   onCancel,
 }: SimulationProgressNoticeProps) {
+  const { locale, tr } = useLocale();
+  const numLocale = locale === "en" ? "en-US" : "es-ES";
   return (
     <div
       className="notice"
@@ -142,7 +154,12 @@ export function SimulationProgressNotice({
       role="status"
       aria-live="polite"
     >
-      <strong>{title ?? (running ? "Simulando." : "Simulación.")}</strong>
+      <strong>
+        {title ??
+          (running
+            ? tr("Simulando.", "Simulating.")
+            : tr("Simulación.", "Simulation."))}
+      </strong>
       <span>{message}</span>
       {running && onCancel ? (
         <button
@@ -150,7 +167,7 @@ export function SimulationProgressNotice({
           className="btn btn-danger sim-cancel-btn"
           onClick={onCancel}
         >
-          Cancelar
+          {tr("Cancelar", "Cancel")}
         </button>
       ) : null}
       {running && progress ? (
@@ -163,10 +180,10 @@ export function SimulationProgressNotice({
           </div>
           <span className="muted" style={{ fontSize: 11 }}>
             {Math.round(progress.progress * 100)}% ·{" "}
-            {progress.completed.toLocaleString("es-ES")} /{" "}
-            {progress.total.toLocaleString("es-ES")}
+            {progress.completed.toLocaleString(numLocale)} /{" "}
+            {progress.total.toLocaleString(numLocale)}
             {progress.progress > 0.04 && progress.elapsedSeconds > 0.2
-              ? ` · quedan ~${Math.max(
+              ? ` · ${tr("quedan", "left")} ~${Math.max(
                   1,
                   Math.round(
                     progress.elapsedSeconds / progress.progress -

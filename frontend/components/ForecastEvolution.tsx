@@ -8,6 +8,7 @@ import {
   formatSignedProbability,
   formatUpdatedAt,
 } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import type {
   ForecastMetric,
   ProjectionHistoryPayload,
@@ -32,36 +33,10 @@ const METRIC_HREFS: Record<ForecastMetric, string> = {
   relegation: "/evolucion/descenso",
 };
 
-const METRICS: Record<
-  ForecastMetric,
-  {
-    label: string;
-    title: string;
-    description: string;
-    defaultCount: number;
-  }
-> = {
-  champion: {
-    label: "Campeón",
-    title: "Carrera por el título",
-    description:
-      "Probabilidad de terminar primero. El punto de la J1 es la previsión de pretemporada; el último, la de la jornada actual.",
-    defaultCount: 6,
-  },
-  europe: {
-    label: "Europa",
-    title: "Clasificación europea",
-    description:
-      "Probabilidad de acabar entre los seis primeros, la zona que reparte plazas europeas en LaLiga.",
-    defaultCount: 8,
-  },
-  relegation: {
-    label: "Descenso",
-    title: "Lucha por la permanencia",
-    description:
-      "Probabilidad de terminar en los tres últimos puestos. Cuanto más alta, más cerca del descenso.",
-    defaultCount: 6,
-  },
+const METRIC_DEFAULTS: Record<ForecastMetric, number> = {
+  champion: 6,
+  europe: 8,
+  relegation: 6,
 };
 
 type DeltaTone = "up" | "down" | "flat";
@@ -121,6 +96,7 @@ function Sparkline({
   values: number[];
   color: string;
 }) {
+  const { tr } = useLocale();
   if (values.length < 2) {
     return <span className="forecast-spark-empty">—</span>;
   }
@@ -147,7 +123,10 @@ function Sparkline({
       className="forecast-spark"
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label="Tendencia desde la primera jornada"
+      aria-label={tr(
+        "Tendencia desde la primera jornada",
+        "Trend since matchday 1"
+      )}
     >
       <path
         d={path}
@@ -158,7 +137,10 @@ function Sparkline({
         strokeLinecap="round"
       >
         <title>
-          {`J1 ${formatProbability(values[0])} → J${values.length} ${formatProbability(values[last])}`}
+          {tr(
+            `J1 ${formatProbability(values[0])} → J${values.length} ${formatProbability(values[last])}`,
+            `MD1 ${formatProbability(values[0])} → MD${values.length} ${formatProbability(values[last])}`
+          )}
         </title>
       </path>
       <circle cx={x(0)} cy={y(values[0])} r={1.8} fill={color} opacity={0.5} />
@@ -174,6 +156,7 @@ export function ForecastEvolution({
   initialData?: ProjectionHistoryPayload;
   initialMetric?: ForecastMetric;
 }) {
+  const { tr } = useLocale();
   const [data, setData] = useState<ProjectionHistoryPayload | null>(
     initialData ?? null,
   );
@@ -197,20 +180,23 @@ export function ForecastEvolution({
         const message =
           caught instanceof ApiError || caught instanceof Error
             ? caught.message
-            : "Error inesperado";
+            : tr("Error inesperado", "Unexpected error");
         setError(message);
         setLoading(false);
       });
     return () => controller.abort();
-  }, [reloadKey, initialData]);
+  }, [reloadKey, initialData, tr]);
 
   if (loading) {
     return (
       <div className="container">
         <PageIntro />
         <LoadingState
-          title="Reconstruyendo la temporada"
-          note="Simulando cada jornada desde la J1 hasta hoy."
+          title={tr("Reconstruyendo la temporada", "Rebuilding the season")}
+          note={tr(
+            "Simulando cada jornada desde la J1 hasta hoy.",
+            "Simulating each matchday from MD1 to today."
+          )}
         />
       </div>
     );
@@ -221,7 +207,13 @@ export function ForecastEvolution({
       <div className="container">
         <PageIntro />
         <ErrorState
-          message={error ?? "No se pudo cargar el histórico de previsiones."}
+          message={
+            error ??
+            tr(
+              "No se pudo cargar el histórico de previsiones.",
+              "Could not load forecast history."
+            )
+          }
           onRetry={() => {
             setLoading(true);
             setError(null);
@@ -242,17 +234,22 @@ export function ForecastEvolution({
 }
 
 function PageIntro() {
+  const { tr } = useLocale();
   return (
     <div className="page-head">
       <div>
-        <span className="kicker">Evolución de previsiones · LaLiga 2026/27</span>
+        <span className="kicker">
+          {tr("Evolución de previsiones", "Forecast evolution")} · LaLiga 2026/27
+        </span>
         <h1 className="page-title">
-          De la J1 a <em>hoy</em>.
+          {tr("De la J1 a ", "From MD1 to ")}
+          <em>{tr("hoy", "today")}</em>.
         </h1>
         <p className="page-sub">
-          La misma temporada, simulada al inicio de cada jornada con los
-          resultados reales ya jugados. Así se ve qué cambió en la pelea por el
-          título, las plazas europeas y el descenso.
+          {tr(
+            "La misma temporada, simulada al inicio de cada jornada con los resultados reales ya jugados. Así se ve qué cambió en la pelea por el título, las plazas europeas y el descenso.",
+            "The same season, simulated at the start of each matchday with real results played up to that point. Track how the title race, European spots, and relegation battle shifted."
+          )}
         </p>
       </div>
     </div>
@@ -266,6 +263,41 @@ function ForecastEvolutionView({
   data: ProjectionHistoryPayload;
   metric: ForecastMetric;
 }) {
+  const { locale, tr } = useLocale();
+  const numLocale = locale === "en" ? "en-US" : "es-ES";
+  const metricsMap: Record<
+    ForecastMetric,
+    { label: string; title: string; description: string; defaultCount: number }
+  > = {
+    champion: {
+      label: tr("Campeón", "Champion"),
+      title: tr("Carrera por el título", "Title race"),
+      description: tr(
+        "Probabilidad de terminar primero. El punto de la J1 es la previsión de pretemporada; el último, la de la jornada actual.",
+        "Probability of finishing first. MD1 is the preseason forecast; the latest point is the current matchday."
+      ),
+      defaultCount: METRIC_DEFAULTS.champion,
+    },
+    europe: {
+      label: tr("Europa", "Europe"),
+      title: tr("Clasificación europea", "European qualification"),
+      description: tr(
+        "Probabilidad de acabar entre los seis primeros, la zona que reparte plazas europeas en LaLiga.",
+        "Probability of finishing in the top six, the European qualification zone in LaLiga."
+      ),
+      defaultCount: METRIC_DEFAULTS.europe,
+    },
+    relegation: {
+      label: tr("Descenso", "Relegation"),
+      title: tr("Lucha por la permanencia", "Relegation battle"),
+      description: tr(
+        "Probabilidad de terminar en los tres últimos puestos. Cuanto más alta, más cerca del descenso.",
+        "Probability of finishing in the bottom three. The higher the line, the greater the relegation risk."
+      ),
+      defaultCount: METRIC_DEFAULTS.relegation,
+    },
+  };
+
   const [selections, setSelections] = useState<
     Record<ForecastMetric, Set<string>>
   >(() => {
@@ -273,7 +305,7 @@ function ForecastEvolutionView({
       (accumulator, key) => {
         accumulator[key] = new Set(
           buildRows(data, key)
-            .slice(0, METRICS[key].defaultCount)
+            .slice(0, METRIC_DEFAULTS[key])
             .map((row) => row.team.id),
         );
         return accumulator;
@@ -294,7 +326,7 @@ function ForecastEvolutionView({
   }, [data]);
 
   const rows = rowsByMetric[metric];
-  const config = METRICS[metric];
+  const config = metricsMap[metric];
   const selected = selections[metric];
 
   const selectedRows = rows.filter((row) => selected.has(row.team.id));
@@ -428,32 +460,39 @@ function ForecastEvolutionView({
       <div className="page-head">
         <div>
           <span className="kicker">
-            Evolución de previsiones · LaLiga 2026/27
+            {tr("Evolución de previsiones", "Forecast evolution")} · LaLiga 2026/27
           </span>
           <h1 className="page-title">
-            De la J1 a <em>hoy</em>.
+            {tr("De la J1 a ", "From MD1 to ")}
+            <em>{tr("hoy", "today")}</em>.
           </h1>
           <p className="page-sub">
-            La misma temporada, simulada al inicio de cada jornada con los
-            resultados reales ya jugados. Así se ve qué cambió en la pelea por
-            el título, las plazas europeas y el descenso.
+            {tr(
+              "La misma temporada, simulada al inicio de cada jornada con los resultados reales ya jugados. Así se ve qué cambió en la pelea por el título, las plazas europeas y el descenso.",
+              "The same season, simulated at the start of each matchday with real results played up to that point. Track how the title race, European spots, and relegation battle shifted."
+            )}
           </p>
         </div>
         <div className="status-row">
           <span className="chip">
-            J1 → <strong>J{data.current_matchday}</strong>
+            {tr("J1", "MD1")} →{" "}
+            <strong>{tr(`J${data.current_matchday}`, `MD${data.current_matchday}`)}</strong>
           </span>
           <span className="chip">
-            <strong>{data.n_sims.toLocaleString("es-ES")}</strong> simulaciones
-            por jornada
+            <strong>{data.n_sims.toLocaleString(numLocale)}</strong>{" "}
+            {tr("simulaciones por jornada", "simulations per matchday")}
           </span>
           <span className="chip">
-            Actualizado <strong>{formatUpdatedAt(data.updated_at)}</strong>
+            {tr("Actualizado", "Updated")}{" "}
+            <strong>{formatUpdatedAt(data.updated_at, locale)}</strong>
           </span>
         </div>
       </div>
 
-      <nav className="forecast-menu" aria-label="Previsión">
+      <nav
+        className="forecast-menu"
+        aria-label={tr("Previsión", "Forecast")}
+      >
         {METRIC_ORDER.map((key) => {
           const leader = rowsByMetric[key][0];
           const isActive = key === metric;
@@ -465,7 +504,7 @@ function ForecastEvolutionView({
               aria-current={isActive ? "page" : undefined}
             >
               <span className="forecast-menu-label">
-                {METRICS[key].label}
+                {metricsMap[key].label}
               </span>
               <span className="forecast-menu-team">
                 {leader ? <TeamCrest team={leader.team} size={20} /> : null}
@@ -483,8 +522,14 @@ function ForecastEvolutionView({
               </span>
               <span className="forecast-menu-note">
                 {key === "relegation"
-                  ? "riesgo actual · cambio desde J1"
-                  : "favorito actual · cambio desde J1"}
+                  ? tr(
+                      "riesgo actual · cambio desde J1",
+                      "current risk · change since MD1"
+                    )
+                  : tr(
+                      "favorito actual · cambio desde J1",
+                      "current favorite · change since MD1"
+                    )}
               </span>
             </a>
           );
@@ -502,27 +547,30 @@ function ForecastEvolutionView({
           </span>
         </div>
         <div className="panel-body">
-          <div className="elo-team-picker" aria-label="Equipos del gráfico">
+          <div
+            className="elo-team-picker"
+            aria-label={tr("Equipos del gráfico", "Chart teams")}
+          >
             <button
               type="button"
               className="chip elo-team-toggle"
               onClick={selectAll}
             >
-              Todos
+              {tr("Todos", "All")}
             </button>
             <button
               type="button"
               className="chip elo-team-toggle"
               onClick={clearSelection}
             >
-              Ninguno
+              {tr("Ninguno", "None")}
             </button>
             <button
               type="button"
               className="chip elo-team-toggle"
               onClick={resetSelection}
             >
-              Vista inicial
+              {tr("Vista inicial", "Default view")}
             </button>
             {rows.map((row) => {
               const isOn = selected.has(row.team.id);
@@ -545,14 +593,19 @@ function ForecastEvolutionView({
 
           {showMovement >= 0.005 && riser && faller ? (
             <p className="forecast-readout">
-              <strong>{riser.team.name}</strong> es quien más ha subido desde
-              la J1 ({formatSignedProbability(riser.delta)});{" "}
-              <strong>{faller.team.name}</strong>, quien más ha caído (
+              <strong>{riser.team.name}</strong>{" "}
+              {tr("es quien más ha subido desde la J1", "is the biggest riser since MD1")}{" "}
+              ({formatSignedProbability(riser.delta)});{" "}
+              <strong>{faller.team.name}</strong>
+              {tr(", quien más ha caído", " is the biggest faller")} (
               {formatSignedProbability(faller.delta)}).
             </p>
           ) : (
             <p className="forecast-readout">
-              Las probabilidades apenas se han movido desde la J1.
+              {tr(
+                "Las probabilidades apenas se han movido desde la J1.",
+                "Probabilities have barely moved since MD1."
+              )}
             </p>
           )}
 
@@ -572,7 +625,10 @@ function ForecastEvolutionView({
 
           {selectedRows.length === 0 ? (
             <p className="elo-chart-empty">
-              Selecciona al menos un equipo para dibujar su evolución.
+              {tr(
+                "Selecciona al menos un equipo para dibujar su evolución.",
+                "Select at least one team to plot its evolution."
+              )}
             </p>
           ) : (
             <div
@@ -586,7 +642,10 @@ function ForecastEvolutionView({
                 className="forecast-chart"
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
                 role="img"
-                aria-label={`Evolución de ${config.label.toLowerCase()} jornada a jornada`}
+                aria-label={tr(
+                  `Evolución de ${config.label.toLowerCase()} jornada a jornada`,
+                  `Matchday-by-matchday ${config.label.toLowerCase()} evolution`
+                )}
               >
               <g className="forecast-grid">
                 {yTicks.map((tick) => (
@@ -644,7 +703,7 @@ function ForecastEvolutionView({
                 y={MARGIN.top - 7}
                 textAnchor="end"
               >
-                HOY · {data.labels[indexLast]}
+                {tr("HOY", "NOW")} · {data.labels[indexLast]}
               </text>
               {selectedRows.map((row) => {
                 const values = row.series?.[metric] ?? [];
@@ -714,9 +773,10 @@ function ForecastEvolutionView({
           )}
 
           <p className="panel-note" style={{ marginTop: 8 }}>
-            Cada punto es la previsión al empezar esa jornada: la J1 no usa
-            resultados y la última coincide con la proyección actual. Pasa el
-            cursor por una jornada para ver todos los equipos seleccionados.
+            {tr(
+              "Cada punto es la previsión al empezar esa jornada: la J1 no usa resultados y la última coincide con la proyección actual. Pasa el cursor por una jornada para ver todos los equipos seleccionados.",
+              "Each point is the forecast at the start of that matchday: MD1 uses no results and the latest matches today's projection. Hover over any matchday to see all selected teams."
+            )}
           </p>
         </div>
       </section>
@@ -724,14 +784,19 @@ function ForecastEvolutionView({
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Cambios desde la J1</h2>
+            <h2 className="panel-title">
+              {tr("Cambios desde la J1", "Changes since MD1")}
+            </h2>
             <span className="panel-note">
-              Probabilidad de {config.label.toLowerCase()} al inicio de la
-              temporada y hoy. Haz clic en una fila para añadir o quitar el
-              equipo del gráfico.
+              {tr(
+                `Probabilidad de ${config.label.toLowerCase()} al inicio de la temporada y hoy. Haz clic en una fila para añadir o quitar el equipo del gráfico.`,
+                `${config.label} probability at the start of the season vs today. Click a row to add or remove the team from the chart.`
+              )}
             </span>
           </div>
-          <span className="chip">{rows.length} equipos</span>
+          <span className="chip">
+            {rows.length} {tr("equipos", "teams")}
+          </span>
         </div>
         <div className="panel-body" style={{ paddingTop: 0 }}>
           <div className="table-wrap">
@@ -739,13 +804,13 @@ function ForecastEvolutionView({
               <thead>
                 <tr>
                   <SortableTh column="team" sort={tableSort} onSort={toggleTableSort} initialDirection="asc">
-                    Equipo
+                    {tr("Equipo", "Team")}
                   </SortableTh>
                   <SortableTh column="first" sort={tableSort} onSort={toggleTableSort}>
-                    J1
+                    {tr("J1", "MD1")}
                   </SortableTh>
                   <SortableTh column="current" sort={tableSort} onSort={toggleTableSort}>
-                    Hoy
+                    {tr("Hoy", "Now")}
                   </SortableTh>
                   <SortableTh column="delta" sort={tableSort} onSort={toggleTableSort}>
                     Δ
@@ -756,7 +821,7 @@ function ForecastEvolutionView({
                     onSort={toggleTableSort}
                     className="forecast-spark-cell"
                   >
-                    Tendencia
+                    {tr("Tendencia", "Trend")}
                   </SortableTh>
                 </tr>
               </thead>
@@ -768,7 +833,10 @@ function ForecastEvolutionView({
                       key={row.team.id}
                       className={isOn ? "is-selected" : ""}
                       tabIndex={0}
-                      aria-label={`${row.team.name}: ${formatProbability(row.current)} hoy, ${formatSignedProbability(row.delta)} desde la J1`}
+                      aria-label={tr(
+                        `${row.team.name}: ${formatProbability(row.current)} hoy, ${formatSignedProbability(row.delta)} desde la J1`,
+                        `${row.team.name}: ${formatProbability(row.current)} now, ${formatSignedProbability(row.delta)} since MD1`
+                      )}
                       onClick={() => toggleTeam(row.team.id)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {

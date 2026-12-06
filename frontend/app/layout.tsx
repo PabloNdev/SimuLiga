@@ -3,9 +3,11 @@ import { Archivo, Barlow_Condensed, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { Brand } from "@/components/Brand";
 import { CompetitionSwitch } from "@/components/CompetitionSwitch";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LocaleProvider } from "@/lib/i18n";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -48,18 +50,21 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <div className="shell">
-          <header className="site-header">
-            <div className="container">
-              <Brand />
-              <SiteNav />
-              <CompetitionSwitch />
-              <ThemeToggle />
-            </div>
-          </header>
-          <main className="site-main">{children}</main>
-          <SiteFooter />
-        </div>
+        <LocaleProvider>
+          <div className="shell">
+            <header className="site-header">
+              <div className="container">
+                <Brand />
+                <SiteNav />
+                <CompetitionSwitch />
+                <LanguageToggle />
+                <ThemeToggle />
+              </div>
+            </header>
+            <main className="site-main">{children}</main>
+            <SiteFooter />
+          </div>
+        </LocaleProvider>
       </body>
     </html>
   );

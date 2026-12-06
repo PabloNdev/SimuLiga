@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { Standing, TeamProjection } from "@/lib/types";
 import type { SeasonPayload } from "@/lib/types";
 import { formatProbability } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { InfoTip } from "@/components/InfoTip";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
@@ -12,27 +13,6 @@ import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 export type Metric = "champion" | "top4" | "relegation";
-
-const METRICS: Record<
-  Metric,
-  { label: string; tone: "good" | "europe" | "danger"; help: string }
-> = {
-  champion: {
-    label: "Campeón",
-    tone: "good",
-    help: "Porcentaje de temporadas simuladas en las que el equipo termina 1.º.",
-  },
-  top4: {
-    label: "Top 4",
-    tone: "europe",
-    help: "Porcentaje de temporadas simuladas en las que el equipo termina entre los cuatro primeros.",
-  },
-  relegation: {
-    label: "Descenso",
-    tone: "danger",
-    help: "Porcentaje de temporadas simuladas en las que el equipo termina en los tres últimos puestos.",
-  },
-};
 
 function metricValue(projection: TeamProjection, metric: Metric): number {
   if (metric === "champion") return projection.champion_probability;
@@ -47,7 +27,7 @@ export function LeagueTable({
   selectedTeam,
   onSelect,
   baseStandings,
-  baseLabel = "Hoy",
+  baseLabel,
 }: {
   season: SeasonPayload;
   projection: TeamProjection[];
@@ -57,6 +37,37 @@ export function LeagueTable({
   baseStandings?: Standing[];
   baseLabel?: string;
 }) {
+  const { tr } = useLocale();
+  const resolvedBaseLabel = baseLabel ?? tr("Hoy", "Now");
+  const metricsMap: Record<
+    Metric,
+    { label: string; tone: "good" | "europe" | "danger"; help: string }
+  > = {
+    champion: {
+      label: tr("Campeón", "Champion"),
+      tone: "good",
+      help: tr(
+        "Porcentaje de temporadas simuladas en las que el equipo termina 1.º.",
+        "Percentage of simulated seasons in which the team finishes 1st."
+      ),
+    },
+    top4: {
+      label: "Top 4",
+      tone: "europe",
+      help: tr(
+        "Porcentaje de temporadas simuladas en las que el equipo termina entre los cuatro primeros.",
+        "Percentage of simulated seasons in which the team finishes in the top four."
+      ),
+    },
+    relegation: {
+      label: tr("Descenso", "Relegation"),
+      tone: "danger",
+      help: tr(
+        "Porcentaje de temporadas simuladas en las que el equipo termina en los tres últimos puestos.",
+        "Percentage of simulated seasons in which the team finishes in the bottom three."
+      ),
+    },
+  };
   const standings = useMemo(
     () =>
       new Map(
@@ -64,7 +75,7 @@ export function LeagueTable({
       ),
     [baseStandings, season.standings],
   );
-  const config = METRICS[metric];
+  const config = metricsMap[metric];
   type LeagueSortKey =
     | "position"
     | "expected_position"
@@ -111,33 +122,47 @@ export function LeagueTable({
         <thead>
           <tr>
             <SortableTh column="position" sort={sort} onSort={toggleSort} initialDirection="asc">
-              {baseLabel}
+              {resolvedBaseLabel}
             </SortableTh>
             <SortableTh
               column="expected_position"
               sort={sort}
               onSort={toggleSort}
               initialDirection="asc"
-              suffix={<InfoTip text="Posición media esperada al final de la temporada." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Posición media esperada al final de la temporada.",
+                    "Average expected finishing position at the end of the season."
+                  )}
+                />
+              }
             >
-              Proy.
+              {tr("Proy.", "Proj.")}
             </SortableTh>
             <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
-              Equipo
+              {tr("Equipo", "Team")}
             </SortableTh>
             <SortableTh
               column="points"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Puntos reales ya conseguidos en los partidos jugados." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Puntos reales ya conseguidos en los partidos jugados.",
+                    "Actual points already earned from played matches."
+                  )}
+                />
+              }
             >
               Pts
             </SortableTh>
             <SortableTh column="played" sort={sort} onSort={toggleSort} className="optional">
-              PJ
+              {tr("PJ", "MP")}
             </SortableTh>
             <SortableTh column="gd" sort={sort} onSort={toggleSort} className="optional">
-              DG
+              {tr("DG", "GD")}
             </SortableTh>
             <SortableTh
               column="metric"
@@ -152,18 +177,32 @@ export function LeagueTable({
               column="expected_points"
               sort={sort}
               onSort={toggleSort}
-              suffix={<InfoTip text="Media de puntos al final de la temporada en todas las simulaciones." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "Media de puntos al final de la temporada en todas las simulaciones.",
+                    "Average end-of-season points across all simulations."
+                  )}
+                />
+              }
             >
-              Pts esp.
+              {tr("Pts esp.", "Exp. pts")}
             </SortableTh>
             <SortableTh
               column="range"
               sort={sort}
               onSort={toggleSort}
               className="range-cell"
-              suffix={<InfoTip text="P10–P90: el 80% central de las temporadas simuladas cae dentro de este rango de puntos." />}
+              suffix={
+                <InfoTip
+                  text={tr(
+                    "P10–P90: el 80% central de las temporadas simuladas cae dentro de este rango de puntos.",
+                    "P10–P90: the middle 80% of simulated seasons fall within this points range."
+                  )}
+                />
+              }
             >
-              Rango
+              {tr("Rango", "Range")}
             </SortableTh>
           </tr>
         </thead>
@@ -190,7 +229,10 @@ export function LeagueTable({
                   }
                 }}
                 tabIndex={0}
-                aria-label={`${row.team.name}, probabilidad de ${config.label.toLowerCase()} ${formatProbability(value)}`}
+                aria-label={tr(
+                  `${row.team.name}, probabilidad de ${config.label.toLowerCase()} ${formatProbability(value)}`,
+                  `${row.team.name}, ${config.label.toLowerCase()} probability ${formatProbability(value)}`
+                )}
               >
                 <td className="pos-cell">{standing?.position ?? "—"}</td>
                 <td className="pos-cell">{row.expected_position.toFixed(1)}</td>

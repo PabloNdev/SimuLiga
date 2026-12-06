@@ -1,5 +1,8 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import type { MatchPrediction, SeasonPayload, Team } from "@/lib/types";
+import { useLocale } from "@/lib/i18n";
 
 export function Fixtures({
   season,
@@ -8,6 +11,7 @@ export function Fixtures({
   season: SeasonPayload;
   predictions: MatchPrediction[];
 }) {
+  const { tr } = useLocale();
   const teamMap = new Map(season.teams.map((team) => [team.id, team]));
   const current = season.current_matchday;
   const upcoming = predictions
@@ -17,8 +21,8 @@ export function Fixtures({
   return (
     <section className="panel side-panel">
       <div className="side-title">
-        <h3>Próxima jornada</h3>
-        <span>J{current}</span>
+        <h3>{tr("Próxima jornada", "Next matchday")}</h3>
+        <span>{tr(`J${current}`, `MD${current}`)}</span>
       </div>
       <div className="fixture-list">
         {upcoming.map((prediction) => {
@@ -48,7 +52,10 @@ export function Fixtures({
                     "--team-away": away.color,
                   } as CSSProperties
                 }
-                aria-label={`${home.name} ${Math.round(prediction.home_probability * 100)}%, empate ${Math.round(prediction.draw_probability * 100)}%, ${away.name} ${Math.round(prediction.away_probability * 100)}%`}
+                aria-label={tr(
+                  `${home.name} ${Math.round(prediction.home_probability * 100)}%, empate ${Math.round(prediction.draw_probability * 100)}%, ${away.name} ${Math.round(prediction.away_probability * 100)}%`,
+                  `${home.name} ${Math.round(prediction.home_probability * 100)}%, draw ${Math.round(prediction.draw_probability * 100)}%, ${away.name} ${Math.round(prediction.away_probability * 100)}%`
+                )}
               >
                 <span
                   className="tri-home"

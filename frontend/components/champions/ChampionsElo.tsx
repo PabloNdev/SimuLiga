@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getChampionsElo } from "@/lib/champions-api";
 import type { ChampionsEloPayload } from "@/lib/champions-types";
 import { deltaTone, formatElo, formatSignedPoints } from "@/lib/format";
+import { useLocale } from "@/lib/i18n";
 import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 import { ErrorState, LoadingState } from "@/components/States";
 import { EloTimelineChart } from "@/components/EloTimelineChart";
@@ -12,6 +13,7 @@ import { SortableTh } from "@/components/SortableTh";
 import { TeamBadge } from "@/components/TeamBadge";
 
 export function ChampionsElo() {
+  const { tr } = useLocale();
   const [elo, setElo] = useState<ChampionsEloPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   type ChampionsEloSortKey =
@@ -50,7 +52,11 @@ export function ChampionsElo() {
       .then(setElo)
       .catch((caught: unknown) => {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
-        setError(caught instanceof Error ? caught.message : "Error inesperado");
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : tr("Error inesperado", "Unexpected error"),
+        );
       });
     return () => controller.abort();
   }, []);
@@ -67,8 +73,11 @@ export function ChampionsElo() {
     return (
       <div className="container">
         <LoadingState
-          title="Cargando ELO"
-          note="Recalculando ratings, replay de 5 temporadas y prior ClubElo."
+          title={tr("Cargando ELO", "Loading ELO")}
+          note={tr(
+            "Recalculando ratings, replay de 5 temporadas y prior ClubElo.",
+            "Recalculating ratings, 5-season replay, and ClubElo prior.",
+          )}
         />
       </div>
     );
@@ -87,14 +96,26 @@ export function ChampionsElo() {
     (verification.clubelo_prior_weight ?? 0.75) * 100,
   );
   const clubeloText = verification.clubelo_prior
-    ? ` y prior ClubElo del ${clubeloWeight} %`
+    ? tr(
+        ` y prior ClubElo del ${clubeloWeight} %`,
+        ` and a ${clubeloWeight}% ClubElo prior`,
+      )
     : "";
   const historyChip =
     verification.history_complete === true
-      ? { label: "histórico completo", className: "chip chip-good" }
+      ? {
+          label: tr("histórico completo", "full history"),
+          className: "chip chip-good",
+        }
       : verification.history_complete === false
-        ? { label: "histórico parcial", className: "chip chip-danger" }
-        : { label: "histórico sin verificar", className: "chip" };
+        ? {
+            label: tr("histórico parcial", "partial history"),
+            className: "chip chip-danger",
+          }
+        : {
+            label: tr("histórico sin verificar", "unverified history"),
+            className: "chip",
+          };
 
   return (
     <div className="container">
@@ -102,18 +123,18 @@ export function ChampionsElo() {
         <div>
           <span className="kicker">ELO · Champions League</span>
           <h1 className="page-title">
-            La fuerza de los <em>36</em>.
+            {tr("La fuerza de los", "The strength of the")} <em>36</em>.
           </h1>
           <p className="page-sub">
-            Rating reconstruido con el replay de las últimas 5 temporadas
-            (2021/22–2025/26), regresión del {regression} %{clubeloText} al
-            inicio de cada temporada. Los partidos de 2026/27 ya jugados se
-            aplican después.
+            {tr(
+              `Rating reconstruido con el replay de las últimas 5 temporadas (2021/22–2025/26), regresión del ${regression} %${clubeloText} al inicio de cada temporada. Los partidos de 2026/27 ya jugados se aplican después.`,
+              `Rating rebuilt by replaying the last 5 seasons (2021/22–2025/26), with ${regression}% regression${clubeloText} at the start of each season. Matches already played in 2026/27 are applied afterwards.`,
+            )}
           </p>
         </div>
         <div className="status-row">
           <span className="chip">
-            Fuente <strong>{elo.source}</strong>
+            {tr("Fuente", "Source")} <strong>{elo.source}</strong>
           </span>
           <span className="chip">
             Replay{" "}
@@ -128,18 +149,20 @@ export function ChampionsElo() {
               0}
           </span>
           <span className="chip">
-            Temporadas <strong>{historySeasons}</strong>
+            {tr("Temporadas", "Seasons")} <strong>{historySeasons}</strong>
           </span>
           <span className="chip">
-            Semilla <strong>{verification.seed_source ?? "—"}</strong>
+            {tr("Semilla", "Seed")}{" "}
+            <strong>{verification.seed_source ?? "—"}</strong>
           </span>
           {verification.clubelo_prior ? (
             <span className="chip">
-              Prior ClubElo <strong>{clubeloWeight}%</strong>
+              {tr("Prior ClubElo", "ClubElo prior")}{" "}
+              <strong>{clubeloWeight}%</strong>
             </span>
           ) : null}
           <span className="chip">
-            Regresión <strong>{regression}%</strong>
+            {tr("Regresión", "Regression")} <strong>{regression}%</strong>
           </span>
         </div>
       </div>
@@ -147,11 +170,14 @@ export function ChampionsElo() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Verificación del replay</h2>
+            <h2 className="panel-title">
+              {tr("Verificación del replay", "Replay verification")}
+            </h2>
             {verification.history_start ? (
               <span className="panel-note">
-                Histórico: {verification.history_start}–
-                {verification.history_end ?? "—"} · equipos históricos{" "}
+                {tr("Histórico:", "History:")} {verification.history_start}–
+                {verification.history_end ?? "—"} ·{" "}
+                {tr("equipos históricos", "historical teams")}{" "}
                 {verification.teams_resolved ?? 0}/
                 {verification.teams_total ?? 0}
               </span>
@@ -164,17 +190,19 @@ export function ChampionsElo() {
         <div className="panel-body">
           <div className="elo-verification-summary">
             <span className="chip">
-              Jugados <strong>{verification.current_matches_played ?? 0}</strong>/
+              {tr("Jugados", "Played")}{" "}
+              <strong>{verification.current_matches_played ?? 0}</strong>/
               {verification.current_matches_total ?? 0}
             </span>
             <span className="chip">
-              Sin marcador <strong>{verification.matches_without_score ?? 0}</strong>
+              {tr("Sin marcador", "No score")}{" "}
+              <strong>{verification.matches_without_score ?? 0}</strong>
             </span>
             {verification.clubelo_prior ? (
               <span className="chip">
                 ClubElo{" "}
                 <strong>{verification.clubelo_teams_matched ?? 0}</strong>{" "}
-                equipos históricos
+                {tr("equipos históricos", "historical teams")}
               </span>
             ) : null}
             <span className="chip">
@@ -184,13 +212,15 @@ export function ChampionsElo() {
               K <strong>{elo.params.k}</strong>
             </span>
             <span className="chip">
-              Escala <strong>{elo.params.elo_scale}</strong>
+              {tr("Escala", "Scale")} <strong>{elo.params.elo_scale}</strong>
             </span>
           </div>
           {validation ? (
             <div className="elo-verification-summary" style={{ marginTop: 10 }}>
               <span className="chip">
-                Validación <strong>{validation.matches}</strong> partidos
+                {tr("Validación", "Validation")}{" "}
+                <strong>{validation.matches}</strong>{" "}
+                {tr("partidos", "matches")}
               </span>
               <span className="chip">
                 Accuracy <strong>{(validation.accuracy * 100).toFixed(1)}%</strong>
@@ -216,13 +246,19 @@ export function ChampionsElo() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Rating actual</h2>
+              <h2 className="panel-title">
+                {tr("Rating actual", "Current rating")}
+              </h2>
               <span className="panel-note">
-                Ordenado por ELO. El delta compara con el inicio de la temporada
-                mostrada.
+                {tr(
+                  "Ordenado por ELO. El delta compara con el inicio de la temporada mostrada.",
+                  "Sorted by ELO. Delta compares against the start of the displayed season.",
+                )}
               </span>
             </div>
-            <span className="chip">{elo.played_matches} partidos jugados</span>
+            <span className="chip">
+              {elo.played_matches} {tr("partidos jugados", "matches played")}
+            </span>
           </div>
           <div className="panel-body" style={{ paddingTop: 0 }}>
             <div className="table-wrap">
@@ -233,19 +269,19 @@ export function ChampionsElo() {
                       #
                     </SortableTh>
                     <SortableTh column="team" sort={sort} onSort={toggleSort} initialDirection="asc">
-                      Equipo
+                      {tr("Equipo", "Team")}
                     </SortableTh>
                     <SortableTh column="elo" sort={sort} onSort={toggleSort}>
                       ELO
                     </SortableTh>
                     <SortableTh column="start_elo" sort={sort} onSort={toggleSort}>
-                      Inicio
+                      {tr("Inicio", "Start")}
                     </SortableTh>
                     <SortableTh column="delta" sort={sort} onSort={toggleSort}>
                       Δ
                     </SortableTh>
                     <SortableTh column="played" sort={sort} onSort={toggleSort}>
-                      PJ
+                      {tr("PJ", "MP")}
                     </SortableTh>
                   </tr>
                 </thead>
@@ -277,13 +313,21 @@ export function ChampionsElo() {
 
       <div className="section-gap">
         <section className="panel method-card">
-          <h2>Modelo</h2>
+          <h2>{tr("Modelo", "Model")}</h2>
           <p>
-            El ELO se actualiza con <code>K = {elo.params.k}</code>, ventaja de
-            casa <code>H = {elo.params.home_advantage.toFixed(2)}</code> y
-            multiplicador por margen de goles. La final se trata como sede
-            neutral. Davidson usa <code>nu = {verification.params?.nu?.toFixed(4) ?? "—"}</code>{" "}
-            para convertir la diferencia de ELO en probabilidades 1X2.
+            {tr("El ELO se actualiza con", "ELO is updated with")}{" "}
+            <code>K = {elo.params.k}</code>,{" "}
+            {tr("ventaja de casa", "home advantage")}{" "}
+            <code>H = {elo.params.home_advantage.toFixed(2)}</code>{" "}
+            {tr(
+              "y multiplicador por margen de goles. La final se trata como sede neutral. Davidson usa",
+              "and a goal-margin multiplier. The final is treated as a neutral venue. Davidson uses",
+            )}{" "}
+            <code>nu = {verification.params?.nu?.toFixed(4) ?? "—"}</code>{" "}
+            {tr(
+              "para convertir la diferencia de ELO en probabilidades 1X2.",
+              "to convert the ELO difference into 1X2 probabilities.",
+            )}
           </p>
           <p className="muted">
             {elo.data_note}

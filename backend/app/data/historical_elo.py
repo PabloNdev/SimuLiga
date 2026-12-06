@@ -27,6 +27,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from app.data.league import LeagueSnapshot
 
 FIRST_SEASON = 1950
+PROMOTED_OFFSET = 130.0
 DATA_PATH = Path(__file__).with_name("historical_elo_matches.csv.gz")
 SOURCE_URL = (
     "https://raw.githubusercontent.com/jalapic/engsoccerdata/master/"
@@ -438,6 +439,7 @@ def build_historical_elo(
     start_rating: float = 1500.0,
     k: float = DEFAULT_K,
     home_advantage: float = DEFAULT_HOME_ADVANTAGE,
+    promoted_offset: float = PROMOTED_OFFSET,
 ) -> dict:
     """Apply every result in chronological order and return the public payload."""
     incomplete = set(incomplete_seasons or ())
@@ -469,6 +471,7 @@ def build_historical_elo(
     total_goals = 0
     biggest_rise: dict | None = None
     biggest_fall: dict | None = None
+    prev_participants: set[str] = set()
 
     for season in seasons:
         games = sorted(
@@ -476,9 +479,31 @@ def build_historical_elo(
             key=lambda match: (match.date or "9999-12-31", match.home, match.away),
         )
         participants = {match.home for match in games} | {match.away for match in games}
+        returning = [team for team in participants if team in prev_participants]
+        if returning:
+            promoted_baseline = (
+                sum(ratings[team] for team in returning) / len(returning)
+            ) - promoted_offset
+        else:
+            promoted_baseline = start_rating
+
+        for team in participants:
+            if prev_participants and team not in prev_participants:
+                ratings[team] = promoted_baseline
+            else:
+                ratings.setdefault(team, start_rating)
+
+        # Keep the league mean anchored to start_rating (1500) every season
+        # so promoted/relegated turnover never causes ELO inflation or deflation.
+        if participants:
+            season_mean = sum(ratings[team] for team in participants) / len(participants)
+            shift = start_rating - season_mean
+            if abs(shift) > 1e-9:
+                for team in participants:
+                    ratings[team] += shift
+
         start_snapshot: dict[str, float] = {}
         for team in participants:
-            ratings.setdefault(team, start_rating)
             first_rating.setdefault(team, ratings[team])
             start_snapshot[team] = ratings[team]
             peaks.setdefault(team, (ratings[team], season))
@@ -589,6 +614,7 @@ def build_historical_elo(
                 "teams": table,
             }
         )
+        prev_participants = set(participants)
 
     team_ids = sorted(ratings)
     series = []
