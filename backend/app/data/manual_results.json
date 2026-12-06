@@ -46,8 +46,15 @@
       "date": "2026-12-06",
       "home": "Osasuna",
       "away": "Elche",
-      "home_goals": 1,
+      "home_goals": 2,
       "away_goals": 0
+    },
+    {
+      "date": "2026-12-06",
+      "home": "Athletic Club",
+      "away": "Real Madrid",
+      "home_goals": 1,
+      "away_goals": 1
     }
   ]
 }
