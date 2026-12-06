@@ -6,6 +6,41 @@
       "away": "Getafe",
       "home_goals": 0,
       "away_goals": 0
+    },
+    {
+      "date": "2026-12-04",
+      "home": "Alavés",
+      "away": "Espanyol",
+      "home_goals": 2,
+      "away_goals": 2
+    },
+    {
+      "date": "2026-12-05",
+      "home": "Racing de Santander",
+      "away": "Deportivo de A Coruña",
+      "home_goals": 1,
+      "away_goals": 2
+    },
+    {
+      "date": "2026-12-05",
+      "home": "Rayo Vallecano",
+      "away": "Levante",
+      "home_goals": 2,
+      "away_goals": 1
+    },
+    {
+      "date": "2026-12-05",
+      "home": "Villarreal",
+      "away": "Real Sociedad",
+      "home_goals": 3,
+      "away_goals": 1
+    },
+    {
+      "date": "2026-12-05",
+      "home": "Barcelona",
+      "away": "Celta de Vigo",
+      "home_goals": 4,
+      "away_goals": 1
     }
   ]
 }
