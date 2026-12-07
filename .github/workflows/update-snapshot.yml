@@ -52,8 +52,29 @@ jobs:
 
       - name: Comprobar cambios reales y publicar
         run: |
-          if git diff --quiet -- frontend/public/data/ ':!frontend/public/data/manifest.json'; then
-            echo "Sin resultados nuevos. No se hace commit."
+          CHANGED=$(python -c "
+          import json, subprocess
+
+          def strip_ts(obj):
+              if isinstance(obj, dict):
+                  return {k: strip_ts(v) for k, v in obj.items() if k not in ('updated_at', 'generated_at')}
+              if isinstance(obj, list):
+                  return [strip_ts(v) for v in obj]
+              return obj
+
+          changed = False
+          for name in ('season.json', 'champions-season.json'):
+              path = f'frontend/public/data/{name}'
+              old = json.loads(subprocess.check_output(['git', 'show', f'HEAD:{path}']).decode('utf-8'))
+              new = json.load(open(path, encoding='utf-8'))
+              if strip_ts(old) != strip_ts(new):
+                  changed = True
+                  print(f'Cambio real detectado en {name}', file=__import__('sys').stderr)
+          print('1' if changed else '0')
+          ")
+
+          if [ "$CHANGED" = "0" ]; then
+            echo "Sin resultados nuevos (solo cambiaron timestamps/tiempos de ejecución). No se hace commit."
             exit 0
           fi
 
