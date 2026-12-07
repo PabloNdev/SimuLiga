@@ -2,8 +2,9 @@ name: Actualizar snapshot de resultados
 
 on:
   schedule:
-    # Ejecuta cada 4 horas (UTC). Gratis en GitHub Actions y sin depender de tu PC.
-    - cron: "0 */4 * * *"
+    # Comprueba cada 30 minutos si algún partido terminó hace >= 30 min.
+    # Si no hay ninguno, termina en ~5 segundos sin gastar peticiones a la API.
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,63 @@ jobs:
       - name: Checkout del repositorio
         uses: actions/checkout@v6
 
+      - name: Comprobar si toca actualizar (30 min tras un partido)
+        id: check_schedule
+        run: |
+          python3 -c "
+          import json, os
+          from datetime import datetime, timedelta, timezone
+
+          if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+              print('Ejecución manual: forzando actualización.')
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('should_run=true\n')
+              raise SystemExit(0)
+
+          now = datetime.now(timezone.utc)
+          # Partido (~2h) + 30 min de margen = 150 min tras el kickoff.
+          # Ventana de reintento de 48h por si un resultado tarda o se aplaza.
+          min_after = timedelta(minutes=150)
+          max_after = timedelta(hours=48)
+
+          due = []
+          next_kickoff = None
+
+          for name in ('matches-1x2.json', 'champions-matches-1x2.json'):
+              path = f'frontend/public/data/{name}'
+              if not os.path.exists(path):
+                  continue
+              data = json.load(open(path, encoding='utf-8'))
+              for m in data.get('matches', []):
+                  if m.get('status') == 'played':
+                      continue
+                  raw_k = m.get('kickoff')
+                  if not raw_k:
+                      continue
+                  ko = datetime.fromisoformat(raw_k)
+                  if ko.tzinfo is None:
+                      ko = ko.replace(tzinfo=timezone.utc)
+                  target = ko + min_after
+                  if target <= now <= ko + max_after:
+                      due.append((name, m.get('home'), m.get('away'), target.isoformat()))
+                  elif target > now and (next_kickoff is None or target < next_kickoff):
+                      next_kickoff = target
+
+          should_run = len(due) > 0
+          if should_run:
+              print(f'Partidos listos para actualizar ({len(due)}):')
+              for item in due[:5]:
+                  print('  -', item)
+          else:
+              nxt = next_kickoff.isoformat() if next_kickoff else 'ninguno pendiente'
+              print(f'Sin partidos terminados hace >=30 min. Próxima actualización prevista: {nxt}')
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write(f'should_run={str(should_run).lower()}\n')
+          "
+
       - name: Configurar Python 3.12
+        if: steps.check_schedule.outputs.should_run == 'true'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -29,10 +86,12 @@ jobs:
           cache-dependency-path: "backend/pyproject.toml"
 
       - name: Instalar dependencias del backend
+        if: steps.check_schedule.outputs.should_run == 'true'
         working-directory: backend
         run: pip install -e .
 
       - name: Generar snapshot con los últimos resultados
+        if: steps.check_schedule.outputs.should_run == 'true'
         working-directory: backend
         env:
           DATA_SOURCE: ${{ vars.DATA_SOURCE || 'openfootball' }}
@@ -40,6 +99,7 @@ jobs:
         run: python scripts/export_frontend_snapshot.py
 
       - name: Verificar que no se generaron datos demo
+        if: steps.check_schedule.outputs.should_run == 'true'
         run: |
           python -c "
           import json, sys
@@ -51,6 +111,7 @@ jobs:
           "
 
       - name: Comprobar cambios reales y publicar
+        if: steps.check_schedule.outputs.should_run == 'true'
         run: |
           CHANGED=$(python -c "
           import json, subprocess
