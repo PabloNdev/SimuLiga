@@ -59,7 +59,7 @@ def season() -> dict:
 def projection(
     mode: Literal["score", "1x2"] = "score",
     sims: int = Query(default=10_000, ge=1, le=_SYNC_SIM_LIMIT),
-    seed: int = 42,
+    seed: int = Query(default=42, ge=0, le=2_147_483_647),
 ) -> dict:
     snapshot = get_champions_snapshot()
     davidson, scoreline = _params(snapshot)

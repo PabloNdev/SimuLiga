@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -14,7 +15,7 @@ class ScenarioRequest(BaseModel):
     mode: Literal["score", "1x2"] = "score"
     sims: int = Field(default=10_000, ge=1, le=1_000_000)
     start_matchday: int | None = Field(default=None, ge=1, le=38)
-    seed: int | None = 42
+    seed: int | None = Field(default=42, ge=0, le=2_147_483_647)
     elo_source: EloSource = "2020"
     elo_delta: dict[str, float] = Field(default_factory=dict)
     forced_results: dict[str, Literal["H", "D", "A"]] = Field(default_factory=dict)
@@ -27,8 +28,8 @@ class ScenarioRequest(BaseModel):
     @classmethod
     def elo_delta_must_be_reasonable(cls, value: dict[str, float]) -> dict[str, float]:
         for team_id, delta in value.items():
-            if abs(delta) > 500:
-                raise ValueError(f"elo delta for {team_id} is too large")
+            if not math.isfinite(delta) or abs(delta) > 500:
+                raise ValueError(f"elo delta for {team_id} is too large or invalid")
         return value
 
     @field_validator("forced_scores")

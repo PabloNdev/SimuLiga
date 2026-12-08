@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 import uuid
@@ -38,19 +39,21 @@ from app.domain.simulation import SimulationRequest, simulate_season
 
 app = FastAPI(title="SimuLiga API", version="0.1.0")
 app.include_router(champions_router)
+logger = logging.getLogger(__name__)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 _CACHE: dict[tuple, dict] = {}
 _CACHE_LOCK = threading.Lock()
 _JOBS: dict[str, dict] = {}
 _JOBS_LOCK = threading.Lock()
+_MAX_RUNNING_JOBS = 2
 _SYNC_SIM_LIMIT = 200_000
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 # Plazas europeas que se cuentan en la evolución de previsiones. En LaLiga,
@@ -163,7 +166,7 @@ def elo_historical() -> dict:
 def projection(
     mode: Literal["score", "1x2"] = "score",
     sims: int = Query(default=10_000, ge=1, le=_SYNC_SIM_LIMIT),
-    seed: int = 42,
+    seed: int = Query(default=42, ge=0, le=2_147_483_647),
     start_matchday: int | None = Query(default=None, ge=1, le=38),
     elo_source: EloSource = "2020",
 ) -> dict:
@@ -199,7 +202,7 @@ def projection(
 def projection_history(
     mode: Literal["score", "1x2"] = "1x2",
     sims: int = Query(default=4_000, ge=100, le=20_000),
-    seed: int = 42,
+    seed: int = Query(default=42, ge=0, le=2_147_483_647),
     elo_source: EloSource = "2020",
 ) -> dict:
     """Previsión de cada jornada, desde la J1 hasta la jornada actual.
@@ -304,6 +307,12 @@ def full_projection(payload: FullProjectionRequest, background_tasks: Background
     _validate_scenario(snapshot, payload)
     job_id = uuid.uuid4().hex
     with _JOBS_LOCK:
+        running = sum(1 for job in _JOBS.values() if job["status"] == "running")
+        if running >= _MAX_RUNNING_JOBS:
+            raise HTTPException(
+                status_code=429,
+                detail="Demasiadas simulaciones en curso. Inténtalo de nuevo en unos segundos.",
+            )
         _JOBS[job_id] = {
             "status": "running",
             "created_at": time.time(),
@@ -330,12 +339,13 @@ def full_projection(payload: FullProjectionRequest, background_tasks: Background
                 _JOBS[job_id].update(
                     {"status": "done", "result": result, "progress": 1.0}
                 )
-        except Exception as error:  # noqa: BLE001 - reported through the job
+        except Exception:  # noqa: BLE001 - reported through the job
+            logger.exception("Error ejecutando el job de simulación %s", job_id)
             with _JOBS_LOCK:
                 _JOBS[job_id].update(
                     {
                         "status": "error",
-                        "error": f"{type(error).__name__}: {error}",
+                        "error": "Error interno al ejecutar la simulación.",
                     }
                 )
 

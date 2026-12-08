@@ -43,22 +43,20 @@ def fetch_clubelo_ratings(
         return parse_clubelo_csv(cache_path.read_text(encoding="utf-8"))
 
     headers = {"User-Agent": "SimuLiga/0.1 (project data seed)"}
-    for scheme in ("https", "http"):
-        try:
-            response = httpx.get(
-                f"{scheme}://api.clubelo.com/{date}",
-                headers=headers,
-                timeout=20.0,
-                follow_redirects=True,
-            )
-            if response.status_code != 200:
-                continue
-            ratings = parse_clubelo_csv(response.text)
-            if not ratings:
-                continue
-            cache_path.parent.mkdir(parents=True, exist_ok=True)
-            cache_path.write_text(response.text, encoding="utf-8")
-            return ratings
-        except Exception:  # noqa: BLE001 - ClubElo is an optional seed
-            continue
-    return {}
+    try:
+        response = httpx.get(
+            f"https://api.clubelo.com/{date}",
+            headers=headers,
+            timeout=20.0,
+            follow_redirects=True,
+        )
+        if response.status_code != 200:
+            return {}
+        ratings = parse_clubelo_csv(response.text)
+        if not ratings:
+            return {}
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(response.text, encoding="utf-8")
+        return ratings
+    except Exception:  # noqa: BLE001 - ClubElo is an optional seed
+        return {}

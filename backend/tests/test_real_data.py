@@ -113,9 +113,11 @@ def test_build_snapshot_merges_both_sources_and_updates_elo(tmp_path):
     assert pending[0].away_id == "sevilla"
 
     team_map = {team.id: team for team in snapshot.teams}
-    assert team_map["real-madrid"].elo > 1900
-    assert team_map["barcelona"].elo < 1880
-    assert team_map["valencia"].elo < 1730
+    start_elo = snapshot.elo_by_matchday[1]
+    assert abs(sum(start_elo.values()) / len(start_elo) - 1500.0) < 1e-6
+    assert team_map["real-madrid"].elo > start_elo["real-madrid"]
+    assert team_map["barcelona"].elo < start_elo["barcelona"]
+    assert team_map["valencia"].elo < start_elo["valencia"]
 
     overlay = next(
         match

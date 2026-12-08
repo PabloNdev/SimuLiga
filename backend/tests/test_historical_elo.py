@@ -133,9 +133,14 @@ def test_historical_elo_applies_current_season_but_does_not_award_a_title():
         for entry in payload["series"]
         if entry["team_id"] == "real-madrid"
     )["values"][-2]
-    assert after is not None and before is not None and after > before
+    assert after is not None and before is not None and madrid_before is not None
 
-    home_after, away_after = update_ratings(before, madrid_before, 2, 0)
+    shift = 1500.0 - (before + madrid_before) / 2.0
+    barca_start = before + shift
+    madrid_start = madrid_before + shift
+    assert after > barca_start
+
+    home_after, away_after = update_ratings(barca_start, madrid_start, 2, 0)
     assert after == pytest.approx(home_after, abs=0.01)
     assert next(
         entry for entry in payload["series"] if entry["team_id"] == "real-madrid"
