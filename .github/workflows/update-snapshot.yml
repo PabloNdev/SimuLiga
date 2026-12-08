@@ -2,13 +2,11 @@ name: Actualizar snapshot de resultados
 
 on:
   schedule:
-    # Comprueba cada 30 minutos si algún partido terminó hace >= 30 min.
-    # Si no hay ninguno, termina en ~5 segundos sin gastar peticiones a la API.
-    - cron: "*/30 * * * *"
+    # Minutos 17 y 47 para evitar la saturación de GitHub Actions en :00 y :30.
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: update-snapshot
@@ -17,6 +15,8 @@ concurrency:
 jobs:
   update-snapshot:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout del repositorio
@@ -37,9 +37,9 @@ jobs:
 
           now = datetime.now(timezone.utc)
           # Partido (~2h) + 30 min de margen = 150 min tras el kickoff.
-          # Ventana de reintento de 48h por si un resultado tarda o se aplaza.
+          # Ventana de reintento de 72h (cubre partidos de lunes listados con fecha del domingo).
           min_after = timedelta(minutes=150)
-          max_after = timedelta(hours=48)
+          max_after = timedelta(hours=72)
 
           due = []
           next_kickoff = None
