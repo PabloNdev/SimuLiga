@@ -90,7 +90,7 @@ EXTRA_TEAM_SEEDS: list[TeamSeed] = [
     TeamSeed("shakhtar", "Shakhtar Donetsk", "SHK", "#FF6600", "UKR", ("Shakhtar Donetsk", "Shakhtar")),
     TeamSeed("slovan-bratislava", "Slovan Bratislava", "SLO", "#0B4EA2", "SVK", ("Slovan Bratislava", "Slovan")),
     TeamSeed("stuttgart", "Stuttgart", "VFB", "#E32219", "GER", ("VfB Stuttgart", "Stuttgart")),
-    TeamSeed("viking", "Viking", "VIK", "#00205B", "NOR", ("Viking", "Viking Stavanger")),
+    TeamSeed("viking", "Viking", "VIK", "#00205B", "NOR", ("Viking", "Viking FK", "Viking Stavanger")),
 ]
 
 _ALL_SEEDS = [*TEAM_SEEDS, *EXTRA_TEAM_SEEDS]

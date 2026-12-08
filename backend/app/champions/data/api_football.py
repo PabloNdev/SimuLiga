@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from app.champions.config import ChampionsSettings
+from app.champions.data.espn import overlay_espn_results
 from app.champions.data.openfootball import parse_openfootball_cl
 
 API_BASE_URL = "https://v3.football.api-sports.io"
@@ -232,6 +233,17 @@ def load_source_matches(
                 return matches, "openfootball"
         except Exception as error:  # noqa: BLE001 - reported below
             errors.append(f"openfootball: {type(error).__name__}: {error}")
+
+    if source in ("auto", "espn"):
+        try:
+            base = fetch_local_matches(season)
+            if base:
+                matches, fetched = overlay_espn_results(base, settings)
+                if fetched > 0:
+                    return matches, "espn"
+                errors.append("espn: no dates fetched")
+        except Exception as error:  # noqa: BLE001 - reported below
+            errors.append(f"espn: {type(error).__name__}: {error}")
 
     if source in ("auto", "local"):
         try:
