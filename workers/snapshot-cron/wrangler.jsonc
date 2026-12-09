@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "simuliga-snapshot-cron",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "triggers": {
+    "crons": ["17,47 * * * *"]
+  },
+  "vars": {
+    "GITHUB_REPO": "PabloNdev/SimuLiga",
+    "GITHUB_WORKFLOW": "update-snapshot.yml",
+    "GITHUB_REF": "main"
+  }
+}
