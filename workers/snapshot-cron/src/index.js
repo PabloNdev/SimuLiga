@@ -1,6 +1,7 @@
 export default {
   async scheduled(controller, env, ctx) {
-    if (!env.GITHUB_TOKEN) {
+    const token = (env.GITHUB_TOKEN || "").trim();
+    if (!token) {
       throw new Error("Missing GITHUB_TOKEN secret");
     }
 
@@ -13,7 +14,7 @@ export default {
       method: "POST",
       headers: {
         Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Authorization: `Bearer ${token}`,
         "User-Agent": "simuliga-snapshot-cron",
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json",

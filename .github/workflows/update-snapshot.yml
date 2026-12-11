@@ -66,7 +66,12 @@ jobs:
                   ko = datetime.fromisoformat(raw_k)
                   if ko.tzinfo is None:
                       ko = ko.replace(tzinfo=timezone.utc)
-                  target = ko + min_after
+                  # Si el kickoff es medianoche exacta (fecha orientativa de jornada en OpenFootball,
+                  # p.ej. domingo 00:00 UTC), cubrir desde el viernes (-48h) hasta el martes (+72h).
+                  if ko.hour == 0 and ko.minute == 0:
+                      target = ko - timedelta(hours=48)
+                  else:
+                      target = ko + min_after
                   if target <= now <= ko + max_after:
                       due.append((name, m.get('home'), m.get('away'), target.isoformat()))
                   elif target > now and (next_kickoff is None or target < next_kickoff):
