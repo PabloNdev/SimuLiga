@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.config import Settings
+from app.data.espn_laliga import overlay_espn_laliga
 from app.data.football_data_csv import fair_play_points, fetch_results
 from app.data.names import normalize_name, slugify
 from app.data.openfootball import fetch_season, parse_matches
@@ -73,6 +74,14 @@ def fetch_real_snapshot(settings: Settings):
         settings.cache_ttl_seconds,
     )
     season_matches = parse_matches(season_payload)
+    try:
+        season_matches = overlay_espn_laliga(
+            season_matches,
+            settings.cache_dir,
+            settings.cache_ttl_seconds,
+        )
+    except Exception:  # noqa: BLE001 - OpenFootball still works without ESPN kickoffs
+        pass
 
     try:
         results = fetch_results(

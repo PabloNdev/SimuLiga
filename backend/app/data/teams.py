@@ -52,6 +52,7 @@ ALIASES: dict[str, str] = {
     "real betis balompie": "betis",
     "real madrid cf": "real-madrid",
     "real racing club de santander": "racing",
+    "racing santander": "racing",
     "real sociedad de futbol": "real-sociedad",
     "sevilla fc": "sevilla",
     "valencia cf": "valencia",
