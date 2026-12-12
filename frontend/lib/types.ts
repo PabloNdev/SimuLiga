@@ -277,13 +277,20 @@ export interface TeamProjection {
   points_histogram: number[];
 }
 
-export type ForecastMetric = "champion" | "europe" | "relegation";
+export type ForecastMetric =
+  | "champion"
+  | "europe"
+  | "relegation"
+  | "points"
+  | "position";
 
 export interface ProjectionHistorySeries {
   team_id: string;
   champion: number[];
   europe: number[];
   relegation: number[];
+  points: number[];
+  position: number[];
 }
 
 export interface ProjectionHistoryPayload {

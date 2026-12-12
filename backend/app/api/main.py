@@ -231,6 +231,8 @@ def projection_history(
             "champion": [],
             "europe": [],
             "relegation": [],
+            "points": [],
+            "position": [],
         }
         for team_id in team_ids
     }
@@ -265,6 +267,8 @@ def projection_history(
             values["champion"].append(round(float(positions[0]), 4))
             values["europe"].append(round(float(sum(positions[:europe_places])), 4))
             values["relegation"].append(round(float(sum(positions[-3:])), 4))
+            values["points"].append(round(float(projection.expected_points), 2))
+            values["position"].append(round(float(projection.expected_position), 2))
 
     payload = {
         "mode": mode,

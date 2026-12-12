@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 import { ApiError, getProjectionHistory } from "@/lib/api";
 import {
+  formatPoints,
   formatProbability,
+  formatSignedPoints,
   formatSignedProbability,
   formatUpdatedAt,
 } from "@/lib/format";
@@ -26,17 +28,27 @@ import { sortRowsBy, useTableSort } from "@/lib/use-table-sort";
 const WIDTH = 960;
 const HEIGHT = 420;
 const MARGIN = { top: 24, right: 24, bottom: 40, left: 58 };
-const METRIC_ORDER: ForecastMetric[] = ["champion", "europe", "relegation"];
+const METRIC_ORDER: ForecastMetric[] = [
+  "champion",
+  "europe",
+  "relegation",
+  "points",
+  "position",
+];
 const METRIC_HREFS: Record<ForecastMetric, string> = {
   champion: "/evolucion",
   europe: "/evolucion/europa",
   relegation: "/evolucion/descenso",
+  points: "/evolucion/puntos",
+  position: "/evolucion/posicion",
 };
 
 const METRIC_DEFAULTS: Record<ForecastMetric, number> = {
   champion: 6,
   europe: 8,
   relegation: 6,
+  points: 8,
+  position: 8,
 };
 
 type DeltaTone = "up" | "down" | "flat";
@@ -74,15 +86,43 @@ function buildRows(
     })
     .sort(
       (a, b) =>
-        b.current - a.current || a.team.name.localeCompare(b.team.name, "es"),
+        (metric === "position"
+          ? a.current - b.current
+          : b.current - a.current) ||
+        a.team.name.localeCompare(b.team.name, "es"),
     );
 }
 
 function toneForDelta(delta: number, metric: ForecastMetric): DeltaTone {
   if (Math.abs(delta) < 0.005) return "flat";
   const improves =
-    metric === "relegation" ? delta < 0 : delta > 0;
+    metric === "relegation" || metric === "position" ? delta < 0 : delta > 0;
   return improves ? "up" : "down";
+}
+
+function isRatioMetric(metric: ForecastMetric): boolean {
+  return (
+    metric === "champion" || metric === "europe" || metric === "relegation"
+  );
+}
+
+function fmtValue(metric: ForecastMetric, value: number): string {
+  if (isRatioMetric(metric)) return formatProbability(value);
+  if (metric === "points") return formatPoints(value);
+  return value.toFixed(1);
+}
+
+function fmtDelta(metric: ForecastMetric, delta: number): string {
+  if (isRatioMetric(metric)) return formatSignedProbability(delta);
+  if (metric === "points") return formatSignedPoints(delta);
+  const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
+  return `${sign}${Math.abs(delta).toFixed(1)}`;
+}
+
+function axisTick(metric: ForecastMetric, value: number): string {
+  return isRatioMetric(metric)
+    ? percentTick(value)
+    : String(Math.round(value));
 }
 
 function percentTick(value: number): string {
@@ -92,9 +132,11 @@ function percentTick(value: number): string {
 function Sparkline({
   values,
   color,
+  metric,
 }: {
   values: number[];
   color: string;
+  metric: ForecastMetric;
 }) {
   const { tr } = useLocale();
   if (values.length < 2) {
@@ -109,7 +151,9 @@ function Sparkline({
   const x = (index: number) =>
     pad + (index * (width - pad * 2)) / (values.length - 1);
   const y = (value: number) =>
-    height - pad - ((value - min) / span) * (height - pad * 2);
+    metric === "position"
+      ? pad + ((value - min) / span) * (height - pad * 2)
+      : height - pad - ((value - min) / span) * (height - pad * 2);
   const path = values
     .map(
       (value, index) =>
@@ -138,8 +182,8 @@ function Sparkline({
       >
         <title>
           {tr(
-            `J1 ${formatProbability(values[0])} → J${values.length} ${formatProbability(values[last])}`,
-            `MD1 ${formatProbability(values[0])} → MD${values.length} ${formatProbability(values[last])}`
+            `J1 ${fmtValue(metric, values[0])} → J${values.length} ${fmtValue(metric, values[last])}`,
+            `MD1 ${fmtValue(metric, values[0])} → MD${values.length} ${fmtValue(metric, values[last])}`
           )}
         </title>
       </path>
@@ -296,6 +340,24 @@ function ForecastEvolutionView({
       ),
       defaultCount: METRIC_DEFAULTS.relegation,
     },
+    points: {
+      label: tr("Puntos esperados", "Expected points"),
+      title: tr("Puntos esperados a final de liga", "Expected end-of-season points"),
+      description: tr(
+        "Media de puntos con los que cada equipo termina la liga en las simulaciones, calculada al inicio de cada jornada.",
+        "Average points each team finishes the league with across simulations, computed at the start of each matchday."
+      ),
+      defaultCount: METRIC_DEFAULTS.points,
+    },
+    position: {
+      label: tr("Posición esperada", "Expected position"),
+      title: tr("Posición esperada en la tabla", "Expected league position"),
+      description: tr(
+        "Posición media final en la tabla en las simulaciones. El 1 arriba es el mejor puesto.",
+        "Average final league position across simulations. 1 at the top is the best place."
+      ),
+      defaultCount: METRIC_DEFAULTS.position,
+    },
   };
 
   const [selections, setSelections] = useState<
@@ -335,10 +397,21 @@ function ForecastEvolutionView({
     (row) => row.series?.[metric] ?? [],
   );
   const rawMax = Math.max(0.1, ...chartValues);
-  const yMax =
+  let yMin = 0;
+  let yMax =
     [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].find(
       (candidate) => candidate >= rawMax * 1.08,
     ) ?? 1;
+  if (metric === "position") {
+    yMin = 1;
+    yMax = Math.max(2, data.teams.length);
+  } else if (metric === "points") {
+    const lo = chartValues.length ? Math.min(...chartValues) : 0;
+    const hi = chartValues.length ? Math.max(...chartValues) : 10;
+    yMin = Math.max(0, Math.floor((lo - 2) / 5) * 5);
+    yMax = Math.max(yMin + 5, Math.ceil((hi + 2) / 5) * 5);
+  }
+  const ySpan = yMax - yMin;
   const chartWidth = WIDTH - MARGIN.left - MARGIN.right;
   const chartHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const x = (index: number) => {
@@ -346,8 +419,12 @@ function ForecastEvolutionView({
     return MARGIN.left + (index / (data.labels.length - 1)) * chartWidth;
   };
   const y = (value: number) =>
-    MARGIN.top + (1 - value / yMax) * chartHeight;
-  const yTicks = Array.from({ length: 5 }, (_, index) => (yMax * index) / 4);
+    MARGIN.top +
+    (metric === "position"
+      ? (value - yMin) / ySpan
+      : 1 - (value - yMin) / ySpan) *
+      chartHeight;
+  const yTicks = Array.from({ length: 5 }, (_, index) => yMin + (ySpan * index) / 4);
 
   const xTickIndexes = useMemo(() => {
     const count = data.labels.length;
@@ -384,16 +461,22 @@ function ForecastEvolutionView({
             team: row.team,
             value: row.series?.[metric][hover.index] ?? 0,
           }))
-          .sort((a, b) => b.value - a.value)
+          .sort((a, b) =>
+            metric === "position" ? a.value - b.value : b.value - a.value,
+          )
           .map(({ team, value }) => ({
             key: team.id,
             label: team.name,
             color: team.color,
-            value: formatProbability(value),
+            value: fmtValue(metric, value),
           }));
 
-  const riser = [...rows].sort((a, b) => b.delta - a.delta)[0];
-  const faller = [...rows].sort((a, b) => a.delta - b.delta)[0];
+  const riser = [...rows].sort((a, b) =>
+    metric === "position" ? a.delta - b.delta : b.delta - a.delta,
+  )[0];
+  const faller = [...rows].sort((a, b) =>
+    metric === "position" ? b.delta - a.delta : a.delta - b.delta,
+  )[0];
   const showMovement = Math.max(
     Math.abs(riser?.delta ?? 0),
     Math.abs(faller?.delta ?? 0),
@@ -511,17 +594,22 @@ function ForecastEvolutionView({
                 <strong>{leader?.team.name ?? "—"}</strong>
               </span>
               <span className="forecast-menu-value">
-                {leader ? formatProbability(leader.current) : "—"}
+                {leader ? fmtValue(key, leader.current) : "—"}
                 {leader ? (
                   <span
                     className={`delta ${toneForDelta(leader.delta, key)}`}
                   >
-                    {formatSignedProbability(leader.delta)}
+                    {fmtDelta(key, leader.delta)}
                   </span>
                 ) : null}
               </span>
               <span className="forecast-menu-note">
-                {key === "relegation"
+                {key === "points" || key === "position"
+                  ? tr(
+                      "líder actual · cambio desde J1",
+                      "current leader · change since MD1"
+                    )
+                  : key === "relegation"
                   ? tr(
                       "riesgo actual · cambio desde J1",
                       "current risk · change since MD1"
@@ -595,10 +683,10 @@ function ForecastEvolutionView({
             <p className="forecast-readout">
               <strong>{riser.team.name}</strong>{" "}
               {tr("es quien más ha subido desde la J1", "is the biggest riser since MD1")}{" "}
-              ({formatSignedProbability(riser.delta)});{" "}
+              ({fmtDelta(metric, riser.delta)});{" "}
               <strong>{faller.team.name}</strong>
               {tr(", quien más ha caído", " is the biggest faller")} (
-              {formatSignedProbability(faller.delta)}).
+              {fmtDelta(metric, faller.delta)}).
             </p>
           ) : (
             <p className="forecast-readout">
@@ -618,7 +706,7 @@ function ForecastEvolutionView({
               >
                 <span className="forecast-swatch" aria-hidden="true" />
                 {row.team.short_name}
-                <strong>{formatProbability(row.current)}</strong>
+                <strong>{fmtValue(metric, row.current)}</strong>
               </span>
             ))}
           </div>
@@ -676,7 +764,7 @@ function ForecastEvolutionView({
                     textAnchor="end"
                     dominantBaseline="middle"
                   >
-                    {percentTick(tick)}
+                    {axisTick(metric, tick)}
                   </text>
                 ))}
                 {xTickIndexes.map((index) => (
@@ -789,8 +877,8 @@ function ForecastEvolutionView({
             </h2>
             <span className="panel-note">
               {tr(
-                `Probabilidad de ${config.label.toLowerCase()} al inicio de la temporada y hoy. Haz clic en una fila para añadir o quitar el equipo del gráfico.`,
-                `${config.label} probability at the start of the season vs today. Click a row to add or remove the team from the chart.`
+                `${isRatioMetric(metric) ? `Probabilidad de ${config.label.toLowerCase()}` : config.label} al inicio de la temporada y hoy. Haz clic en una fila para añadir o quitar el equipo del gráfico.`,
+                `${isRatioMetric(metric) ? `${config.label} probability` : config.label} at the start of the season vs today. Click a row to add or remove the team from the chart.`
               )}
             </span>
           </div>
@@ -834,8 +922,8 @@ function ForecastEvolutionView({
                       className={isOn ? "is-selected" : ""}
                       tabIndex={0}
                       aria-label={tr(
-                        `${row.team.name}: ${formatProbability(row.current)} hoy, ${formatSignedProbability(row.delta)} desde la J1`,
-                        `${row.team.name}: ${formatProbability(row.current)} now, ${formatSignedProbability(row.delta)} since MD1`
+                        `${row.team.name}: ${fmtValue(metric, row.current)} hoy, ${fmtDelta(metric, row.delta)} desde la J1`,
+                        `${row.team.name}: ${fmtValue(metric, row.current)} now, ${fmtDelta(metric, row.delta)} since MD1`
                       )}
                       onClick={() => toggleTeam(row.team.id)}
                       onKeyDown={(event) => {
@@ -848,20 +936,21 @@ function ForecastEvolutionView({
                       <td className="team-cell">
                         <TeamBadge team={row.team} />
                       </td>
-                      <td className="num">{formatProbability(row.first)}</td>
+                      <td className="num">{fmtValue(metric, row.first)}</td>
                       <td className="num">
-                        <strong>{formatProbability(row.current)}</strong>
+                        <strong>{fmtValue(metric, row.current)}</strong>
                       </td>
                       <td className="num">
                         <span
                           className={`delta ${toneForDelta(row.delta, metric)}`}
                         >
-                          {formatSignedProbability(row.delta)}
+                          {fmtDelta(metric, row.delta)}
                         </span>
                       </td>
                       <td className="forecast-spark-cell">
                         <Sparkline
                           values={row.series?.[metric] ?? []}
+                          metric={metric}
                           color={row.team.color}
                         />
                       </td>
